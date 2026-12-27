@@ -1,0 +1,120 @@
+# Persistence Hunter
+
+**See everything that starts by itself on a Windows PC, which parts look suspicious, and why.**
+
+Created by [Fyzur Rahman](https://github.com/Fyzur)
+
+[![Test](https://github.com/Fyzur/persistence-hunter/actions/workflows/test.yml/badge.svg)](https://github.com/Fyzur/persistence-hunter/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4b2a4f.svg)](LICENSE)
+
+![The report, laid out like a classic Windows utility: places on the left, entries on the right, and the reasons for the selected one below](docs/report.png)
+
+*Demo data. Nothing in this picture is from a real PC.*
+
+## What it is
+
+When malware gets onto a computer, it usually wants to survive a restart. To do that it hides in one of the many places Windows uses to start programs automatically. Security teams call this **persistence**.
+
+Persistence Hunter reads those places, checks the file behind every entry, and gives each one a score with a plain-language reason for every point. Each entry is mapped to [MITRE ATT&CK](https://attack.mitre.org/tactics/TA0003/), the shared catalog of attacker techniques.
+
+It is for:
+
+- people who want to know what is running on their own PC
+- help desk and security analysts doing a first look at a suspicious machine
+- students learning how Windows persistence works
+
+## Highlights
+
+- **24 kinds of autostart entry**, including Run keys, services, drivers, scheduled tasks, WMI, COM overrides and lock screen hijacks
+- **Finds scheduled tasks hidden from Task Scheduler**, a trick used by the Tarrask malware
+- **Explains itself.** No mystery verdicts: every point has a reason you can read
+- **Decodes hidden PowerShell commands** so you can see what they say, without running them
+- **Compares scans** to show what is new, changed or gone since a clean one
+- **Read-only, with no network code**, and tests that fail if that ever changes
+- **Nothing to install.** Uses the PowerShell that comes with Windows
+- **HTML, JSON, CSV and NDJSON** output, so results can go into a SIEM such as Wazuh
+
+## Download
+
+You need Windows 10, Windows 11, or Windows Server 2016 or later.
+
+**The easy way**
+
+1. On this page, click the green **Code** button, then **Download ZIP**.
+2. Right-click the ZIP and choose **Properties**. If there is an **Unblock** box, tick it and click **OK**.
+3. Right-click the ZIP again and choose **Extract All**.
+
+**With Git**
+
+```powershell
+git clone https://github.com/Fyzur/persistence-hunter.git
+cd persistence-hunter
+```
+
+## Use it
+
+1. Open the extracted folder.
+2. Right-click **Start-PersistenceHunter.cmd** and choose **Run as administrator**.
+3. Wait for the scan. The report opens in your browser.
+4. Start with the entries marked **High**, and read the **Why** tab.
+
+Only scan computers you own or have permission to check.
+
+Or from PowerShell:
+
+```powershell
+.\PersistenceHunter.ps1                          # scan and open the report
+.\PersistenceHunter.ps1 -Demo                    # see the report with made-up data
+.\PersistenceHunter.ps1 -Baseline .\clean.json   # show what changed since an earlier scan
+```
+
+The **[user guide](docs/USER_GUIDE.md)** has more examples, explains the report, and covers common problems.
+
+## What the levels mean
+
+| Level | Points | What to do |
+| --- | --- | --- |
+| High | 60 to 100 | Look at this first |
+| Review | 30 to 59 | Check that you recognise it |
+| Low | 10 to 29 | Minor oddity, often a leftover |
+| OK | 0 to 9 | No warning signs found |
+
+**High means "look here first", not "this is malware".** Small tools without a digital signature often land in Review.
+
+## What it checks
+
+| When it runs | Places |
+| --- | --- |
+| Windows starts | Services, drivers, boot commands, LSA packages, print monitors, time providers |
+| You sign in | Run keys, Startup folders, Winlogon, Active Setup, logon scripts |
+| Schedule or event | Scheduled tasks (including hidden ones), WMI subscriptions, BITS jobs, service recovery commands, screensavers |
+| Another app opens | Image File Execution Options, AppInit and AppCert DLLs, COM overrides, PowerShell profiles, Netsh helpers, accessibility tools, Command Prompt AutoRun |
+
+The full list with ATT&CK technique numbers is in [How it works](docs/HOW_IT_WORKS.md).
+
+## Is it safe to run?
+
+- **Read-only.** It changes no settings and runs nothing it finds. All it creates is its own report folder and files.
+- **No network code.** It never contacts a server, and never opens files on network shares. Windows itself may contact certificate servers while checking signatures. The MITRE and VirusTotal links in the report open only if you click them.
+- **Enforced by tests.** [`tests/Safety.Tests.ps1`](tests/Safety.Tests.ps1) reads the source code and fails if it uses any command or .NET type outside a short approved list.
+- **Hardened report.** Text found on the PC is treated as hostile. The page can run only its own script and cannot load anything.
+
+The launcher uses `-ExecutionPolicy Bypass` for its own window only, because Windows blocks scripts by default. The scripts are not code-signed yet, so antivirus may be suspicious. Read the code before you allow it.
+
+## What it cannot do
+
+- It does not block or remove anything, and it does not watch in the background. Keep your antivirus on.
+- It checks only the places listed above. Office add-ins, browser extensions, group policy scripts and firmware are not covered.
+- It sees users who are signed in, not every account on the PC.
+- Malware with kernel access can lie to any tool on the same PC. In a serious incident, examine the disk from another machine.
+- A signed file is not always harmless, and a clean report does not prove a PC is clean.
+
+## Contributing
+
+New checks, better rules and false alarm reports are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Author and license
+
+Created and maintained by **Fyzur Rahman** ([@Fyzur](https://github.com/Fyzur)).
+
+Released under the [MIT License](LICENSE). You can use, change and share it, as long as you keep the copyright notice.

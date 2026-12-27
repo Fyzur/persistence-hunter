@@ -1,0 +1,337 @@
+(function () {
+  'use strict';
+  // Every value below may have been written by an attacker. It only ever reaches the page
+  // through textContent. Do not add innerHTML to this file; the tests reject it.
+  var data = JSON.parse(document.getElementById('data').textContent);
+  var levels = ['High', 'Review', 'Low', 'OK'];
+  var stages = [
+    { id: 'Boot', title: 'When Windows starts' },
+    { id: 'SignIn', title: 'When you sign in' },
+    { id: 'Event', title: 'On a schedule or event' },
+    { id: 'App', title: 'When another app opens' }
+  ];
+  var all = list(data.Findings);
+  var state = { level: { High: true, Review: true, Low: false, OK: false }, stage: '', category: '', change: '', text: '', selected: '', sort: '', down: false, tab: 'why' };
+  var narrow = window.matchMedia('(max-width:820px)');
+  var columns = [['Score', 'Level'], ['Name', 'Name'], ['Category', 'Type'], ['Target', 'Runs'], ['Publisher', 'Signed by']];
+  var storeKey = 'persistence-hunter:' + data.Computer + ':' + data.Started;
+  var reviewed = {};
+  try { reviewed = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch (e) { reviewed = {}; }
+
+  function list(value) { return Array.isArray(value) ? value : (value ? [value] : []); }
+  function byId(id) { return document.getElementById(id); }
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = String(text); }
+    return node;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) { if (arguments[i]) { parent.appendChild(arguments[i]); } }
+    return parent;
+  }
+  function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } return node; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function date(text) {
+    var d = new Date(text);
+    return isNaN(d) ? '' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  }
+  function tally(items) {
+    var c = { High: 0, Review: 0, Low: 0, OK: 0 };
+    items.forEach(function (f) { c[f.Level]++; });
+    return c;
+  }
+
+  function matches(f, skipLevel) {
+    if (!skipLevel && !state.level[f.Level]) { return false; }
+    if (state.stage && f.Stage !== state.stage) { return false; }
+    if (state.category && f.CategoryId !== state.category) { return false; }
+    if (state.change && f.Change !== state.change) { return false; }
+    if (state.text) {
+      var hay = [f.Name, f.Command, f.Decoded, f.Target, f.Publisher, f.Company, f.Sha256, f.Location, f.User, f.Technique, f.Category].join('\n').toLowerCase();
+      if (hay.indexOf(state.text) < 0) { return false; }
+    }
+    return true;
+  }
+
+  function icon(level) {
+    // Copied from the page's own template, so no markup is ever built from text.
+    return byId('icons').content.querySelector('.' + level).cloneNode(true);
+  }
+  function worst(items) {
+    var c = tally(items);
+    return c.High ? 'High' : (c.Review ? 'Review' : '');
+  }
+
+  function drawHeader() {
+    var c = tally(all), title;
+    if (c.High) { title = plural(c.High, 'entry', 'entries') + ' to look at first'; }
+    else if (c.Review) { title = 'Nothing high, ' + c.Review + ' to review'; }
+    else { title = 'Nothing stood out'; }
+    byId('verdict').textContent = title;
+    byId('meta').textContent = plural(all.length, 'autostart entry', 'autostart entries') + ' checked on ' + date(data.Started) + ' in ' + data.Seconds + ' seconds';
+    byId('titletext').textContent = 'Persistence Hunter - ' + data.Computer;
+    document.title = data.Computer + ' - Persistence Hunter';
+    var box = byId('notices');
+    if (data.Demo) { add(box, el('p', '', 'Demo report. These entries are made up and nothing was scanned.')); }
+    else if (!data.Administrator) { add(box, el('p', '', 'This scan ran without administrator rights, so some entries may be missing. Run it as administrator to see everything.')); }
+  }
+
+  function setPlace(stage, category) { state.stage = stage; state.category = category; draw(); }
+
+  function drawTree() {
+    var box = byId('tree'), again = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    clear(box);
+    var node = function (label, items, stage, category) {
+      var b = el('button'); b.type = 'button';
+      b.dataset.key = stage + '/' + category;
+      b.setAttribute('aria-pressed', String(state.stage === stage && state.category === category));
+      var w = worst(items);
+      add(b, el('span', '', label), w ? icon(w) : null, el('span', 'n', items.length));
+      if (w) { var c = tally(items); b.title = c.High + ' high, ' + c.Review + ' to review'; }
+      b.addEventListener('click', function () { setPlace(stage, category); });
+      return b;
+    };
+    var root = el('ul'); add(root, add(el('li', 'top'), node('Everything', all, '', '')));
+    stages.forEach(function (s) {
+      var items = all.filter(function (f) { return f.Stage === s.id; }), names = {}, sub = el('ul');
+      if (!items.length) { return; }
+      items.forEach(function (f) { names[f.CategoryId] = f.Category; });
+      Object.keys(names).sort(function (a, b) { return names[a].localeCompare(names[b]); }).forEach(function (id) {
+        add(sub, add(el('li'), node(names[id], items.filter(function (f) { return f.CategoryId === id; }), s.id, id)));
+      });
+      add(root, add(el('li', 'top'), node(s.title, items, s.id, ''), sub));
+    });
+    add(box, root);
+    if (again !== null) { Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) { if (b.dataset.key === again) { b.focus(); } }); }
+    byId('place').value = state.stage + '/' + state.category;
+  }
+
+  function drawLevels() {
+    var c = tally(all.filter(function (f) { return matches(f, true); }));
+    levels.forEach(function (name) { byId('level' + name).textContent = name + ' (' + c[name] + ')'; });
+  }
+
+  function drawHeads() {
+    var box = clear(byId('heads'));
+    columns.forEach(function (col, i) {
+      var th = el('th'), b = el('button', '', col[1]); b.type = 'button'; th.scope = 'col';
+      if (state.sort === col[0]) { th.setAttribute('aria-sort', state.down ? 'descending' : 'ascending'); }
+      b.addEventListener('click', function () {
+        if (state.sort === col[0]) { state.down = !state.down; } else { state.sort = col[0]; state.down = col[0] === 'Score'; }
+        drawHeads(); drawRows(); byId('heads').children[i].firstChild.focus();
+      });
+      add(box, add(th, b));
+    });
+  }
+
+  function drawRows() {
+    var box = clear(byId('rows'));
+    var shown = all.filter(function (f) { return matches(f, false); });
+    if (state.sort) {
+      shown.sort(function (a, b) {
+        var x = a[state.sort], y = b[state.sort];
+        var r = typeof x === 'number' ? x - y : String(x || '').localeCompare(String(y || ''));
+        return state.down ? -r : r;
+      });
+    }
+    byId('none').hidden = shown.length > 0;
+    byId('count').textContent = 'Showing ' + shown.length + ' of ' + all.length;
+    shown.forEach(function (f) {
+      var tr = el('tr', (f.Id === state.selected ? 'on ' : '') + (reviewed[f.Id] ? 'done' : ''));
+      tr.dataset.id = f.Id;
+      var b = el('button', '', f.Name || '(no name)'); b.type = 'button';
+      if (f.Id === state.selected) { b.setAttribute('aria-current', 'true'); }
+      if (f.Change === 'New' || f.Change === 'Changed') { add(b, el('em', '', ' (' + f.Change.toLowerCase() + ')')); }
+      var runs = el('td', '', f.Target || f.Command || 'No command'); runs.title = f.Target || f.Command;
+      add(tr, add(el('td'), add(el('span'), icon(f.Level), el('em', '', f.Level))), add(el('td'), b), el('td', '', f.Category), runs, el('td', '', f.Signature === 'Valid' ? f.Publisher : (f.Signature === 'NotSigned' ? 'Not signed' : '')));
+      add(box, tr);
+    });
+  }
+
+  function select(id, open) {
+    state.selected = id;
+    Array.prototype.forEach.call(byId('rows').children, function (r) {
+      var on = r.dataset.id === id, b = r.querySelector('button');
+      r.classList.toggle('on', on);
+      if (on) { b.setAttribute('aria-current', 'true'); } else { b.removeAttribute('aria-current'); }
+    });
+    drawDetail();
+    if (open && narrow.matches) { byId('main').classList.add('open'); byId('detail').focus(); byId('main').scrollIntoView(); }
+  }
+  function focusRow(id) { Array.prototype.forEach.call(byId('rows').children, function (r) { if (r.dataset.id === id) { r.querySelector('button').focus(); } }); }
+
+  function copyButton(label, text) {
+    var b = el('button', 'push', label); b.type = 'button';
+    b.addEventListener('click', function () {
+      var done = function (ok) { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(function () { b.textContent = label; }, 1500); };
+      var fallback = function () {
+        var t = el('textarea'); t.value = text; document.body.appendChild(t); t.select();
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(t); b.focus(); done(ok);
+      };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); } else { fallback(); }
+    });
+    return b;
+  }
+
+  function summary(f) {
+    var lines = ['[' + f.Level + ' ' + f.Score + '] ' + f.Category + ': ' + f.Name, 'Computer: ' + data.Computer, 'User: ' + f.User, 'Location: ' + f.Location, 'Command: ' + f.Command, 'File: ' + f.Target, 'SHA256: ' + f.Sha256, 'Signature: ' + f.Signature + ' ' + f.Publisher, 'ATT&CK: ' + f.Technique];
+    list(f.Reasons).forEach(function (r) { lines.push('- ' + r.Text); });
+    return lines.join('\n');
+  }
+
+  var fileStates = { Present: '', Missing: 'File not found', Denied: 'Access denied', Network: 'On a network share, not opened', Unresolved: 'Could not work out the file' };
+  var signatures = { Valid: 'Valid', NotSigned: 'Not signed', HashMismatch: 'Broken: file changed after signing', NotTrusted: 'Not trusted', UnknownError: 'Could not be verified' };
+
+  function meter(points, level) {
+    var m = el('span', 'meter well ' + level);
+    m.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < Math.min(18, Math.ceil(points * 18 / 100)); i++) { add(m, el('i')); }
+    return m;
+  }
+
+  var sheets = {
+    why: function (f, box) {
+      var reasons = list(f.Reasons);
+      if (reasons.length) {
+        var ul = el('ul', 'why');
+        reasons.forEach(function (r) { add(ul, add(el('li'), meter(r.Points, ''), el('b', '', r.Points), el('span', '', r.Text))); });
+        var sum = reasons.reduce(function (n, r) { return n + r.Points; }, 0);
+        add(ul, add(el('li', 'total'), meter(f.Score, f.Level), el('b', '', f.Score), el('span', '', 'Total' + (sum > 100 ? ', capped at 100' : '') + '. Rated ' + f.Level + '.')));
+        add(box, ul);
+      } else { add(box, el('p', 'advice', 'No warning signs found.')); }
+      add(box, add(el('p', 'advice'), el('b', '', 'What to check'), el('span', '', f.Check)));
+    },
+    command: function (f, box) {
+      add(box, el('h3', '', 'Command'), el('pre', '', f.Command || 'No command recorded'));
+      if (f.Decoded) { add(box, el('h3', '', 'Decoded from Base64'), el('pre', '', f.Decoded)); }
+      if (f.Location) { add(box, el('h3', '', 'Found in'), el('pre', '', f.Location)); }
+    },
+    file: function (f, box) {
+      var dl = el('dl');
+      var row = function (label, value) { if (value) { add(dl, el('dt', '', label), el('dd', '', value)); } };
+      row('File', f.Target);
+      row('Status', fileStates[f.FileState]);
+      row('Signature', signatures[f.Signature] || f.Signature);
+      row('Signed by', f.Signature === 'Valid' ? f.Publisher : '');
+      row('Company', f.Signature === 'Valid' ? '' : (f.Company ? f.Company + ' (claimed, not proven)' : ''));
+      row('Description', f.Description);
+      row('Created', date(f.Created)); row('Modified', date(f.Modified));
+      row('SHA-256', f.Sha256);
+      row('Runs for', f.User); row('Note', f.Note);
+      row('Since baseline', data.Compared ? f.Change : '');
+      if (/^T\d{4}(\.\d{3})?$/.test(f.Technique)) {
+        var a = el('a', '', f.Technique); a.href = 'https://attack.mitre.org/techniques/' + f.Technique.replace('.', '/') + '/';
+        a.target = '_blank'; a.rel = 'noopener noreferrer';
+        add(dl, el('dt', '', 'ATT&CK'), add(el('dd'), a));
+      }
+      add(box, dl);
+    }
+  };
+  var tabs = [['why', 'Why'], ['command', 'Command'], ['file', 'File']];
+
+  function drawDetail() {
+    var box = clear(byId('detail'));
+    var f = all.filter(function (x) { return x.Id === state.selected; })[0];
+    if (!f) { add(box, el('p', '', 'Choose an entry to see its properties.')); return; }
+    var back = el('button', 'push back', 'Back to list'); back.type = 'button';
+    back.addEventListener('click', function () { byId('main').classList.remove('open'); focusRow(f.Id); });
+    add(box, back, add(el('div', 'name'), icon(f.Level), add(el('div'), el('h2', '', f.Name || '(no name)'), el('span', '', f.Category + (f.User ? ', ' + f.User : '')))));
+
+    var strip = el('div', 'tabs'), sheet = el('div', 'sheet');
+    strip.setAttribute('role', 'tablist'); sheet.setAttribute('role', 'tabpanel'); sheet.id = 'sheet'; sheet.tabIndex = 0;
+    var show = function (id, focus) {
+      state.tab = id;
+      Array.prototype.forEach.call(strip.children, function (b) {
+        var on = b.dataset.tab === id;
+        b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+        if (on) { sheet.setAttribute('aria-labelledby', b.id); if (focus) { b.focus(); } }
+      });
+      sheets[id](f, clear(sheet)); sheet.scrollTop = 0;
+    };
+    tabs.forEach(function (t, i) {
+      var b = el('button', '', t[1]); b.type = 'button'; b.id = 'tab-' + t[0]; b.dataset.tab = t[0];
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'sheet');
+      b.addEventListener('click', function () { show(t[0], false); });
+      b.addEventListener('keydown', function (e) {
+        var step = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? tabs.length - 1 : 0);
+        if (step) { e.preventDefault(); show(tabs[(i + step) % tabs.length][0], true); }
+      });
+      add(strip, b);
+    });
+    add(box, strip, sheet); show(state.tab, false);
+
+    var acts = el('div', 'acts');
+    var mark = el('button', 'push', reviewed[f.Id] ? 'Mark as not reviewed' : 'Mark as reviewed'); mark.type = 'button';
+    mark.addEventListener('click', function () {
+      if (reviewed[f.Id]) { delete reviewed[f.Id]; } else { reviewed[f.Id] = true; }
+      try { localStorage.setItem(storeKey, JSON.stringify(reviewed)); } catch (e) { /* kept for this visit only */ }
+      drawRows(); drawDetail(); document.querySelector('.acts button').focus();
+    });
+    add(acts, mark, copyButton('Copy summary', summary(f)));
+    if (/^[0-9A-Fa-f]{64}$/.test(f.Sha256) && !data.Demo) {
+      add(acts, copyButton('Copy hash', f.Sha256));
+      var vt = el('a', '', 'Look up hash on VirusTotal'); vt.href = 'https://www.virustotal.com/gui/file/' + f.Sha256;
+      vt.target = '_blank'; vt.rel = 'noopener noreferrer'; add(acts, vt);
+    }
+    add(box, acts);
+  }
+
+  function drawTables() {
+    var cover = list(data.Coverage), gaps = cover.filter(function (x) { return x.Status !== 'OK'; }).length;
+    byId('openCoverage').textContent = gaps ? plural(gaps, 'area', 'areas') + ' not fully read' : plural(cover.length, 'area', 'areas') + ' checked';
+    byId('openCoverage').addEventListener('click', function () { byId('coverage').showModal(); });
+    cover.forEach(function (x) { add(byId('coverage').querySelector('tbody'), add(el('tr'), el('td', '', x.Title), el('td', '', x.Count), el('td', '', x.Status === 'OK' ? 'Read' : 'Incomplete. ' + x.Message))); });
+    if (gaps) { add(byId('notices'), el('p', '', plural(gaps, 'area', 'areas') + ' could not be read completely. The status bar at the bottom lists them.')); }
+    if (data.Compared) {
+      var gone = list(data.Removed);
+      byId('openRemoved').hidden = false;
+      byId('openRemoved').textContent = gone.length + ' gone since the baseline';
+      byId('openRemoved').addEventListener('click', function () { byId('removed').showModal(); });
+      gone.forEach(function (x) { add(byId('removed').querySelector('tbody'), add(el('tr'), el('td', '', x.Name), el('td', '', x.Category), el('td', '', x.Location))); });
+    }
+  }
+
+  function option(select, value, text) { var o = el('option', '', text); o.value = value; add(select, o); }
+
+  function draw() { drawTree(); drawLevels(); drawRows(); }
+
+  // Start
+  var c = tally(all), place = byId('place');
+  if (!c.High && !c.Review) { state.level.Low = true; state.level.OK = !c.Low; }
+  levels.forEach(function (name) {
+    var label = el('label'), box = el('input'), text = el('span'); box.type = 'checkbox'; box.checked = state.level[name]; text.id = 'level' + name;
+    box.addEventListener('change', function () { state.level[name] = box.checked; draw(); });
+    add(byId('levels'), add(label, box, icon(name), text));
+  });
+  option(place, '/', 'Everywhere');
+  stages.forEach(function (s) {
+    var names = {};
+    all.forEach(function (f) { if (f.Stage === s.id) { names[f.CategoryId] = f.Category; } });
+    if (!Object.keys(names).length) { return; }
+    var group = el('optgroup'); group.label = s.title;
+    option(group, s.id + '/', 'All: ' + s.title.toLowerCase());
+    Object.keys(names).forEach(function (id) { option(group, s.id + '/' + id, names[id]); });
+    add(place, group);
+  });
+  place.addEventListener('change', function () { var p = place.value.split('/'); setPlace(p[0], p[1]); });
+  if (data.Compared) {
+    var ch = byId('change'); byId('changeWrap').hidden = false;
+    option(ch, '', 'Any'); option(ch, 'New', 'New since baseline'); option(ch, 'Changed', 'Changed since baseline'); option(ch, 'Same', 'Unchanged');
+    ch.addEventListener('change', function () { state.change = ch.value; draw(); });
+  }
+  byId('search').addEventListener('input', function () { state.text = this.value.trim().toLowerCase(); draw(); });
+  byId('rows').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr'); if (!tr) { return; }
+    if (!narrow.matches) { tr.querySelector('button').focus(); }
+    select(tr.dataset.id, true);
+  });
+  byId('rows').addEventListener('keydown', function (e) {
+    var tr = e.target.closest('tr'), next = tr && (e.key === 'ArrowDown' ? tr.nextElementSibling : (e.key === 'ArrowUp' ? tr.previousElementSibling : null));
+    if (next) { e.preventDefault(); next.querySelector('button').focus(); if (!narrow.matches) { select(next.dataset.id, false); } }
+  });
+  drawHeader(); drawTables(); drawHeads(); draw();
+  var first = all.filter(function (f) { return matches(f, false); })[0];
+  if (first) { select(first.Id, false); } else { drawDetail(); }
+}());

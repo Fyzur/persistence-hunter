@@ -1,0 +1,6 @@
+# Reports describe a real PC. Never commit them.
+/PersistenceHunter/
+*.json
+*.ndjson
+*.csv
+/*.html

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{POLICY}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Persistence Hunter report</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<div class="window">
+  <header class="titlebar">
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fff" d="M1 2h14v11H1z"/><path fill="#1d1a20" d="M2 3h12v1H2zM2 6h2v1H2zM5 6h4v1H5zM2 8h2v1H2zM5 8h3v1H5zM2 10h2v1H2zM5 10h2v1H5z"/><path fill="#d8392b" d="M10 6h4v1h-4zM9 7h1v4H9zM14 7h1v4h-1zM10 11h4v1h-4zM14 12h1v1h-1zM15 13h1v2h-2v-1h1z"/></svg>
+    <span id="titletext">Persistence Hunter</span>
+  </header>
+  <div class="summary">
+    <h1 id="verdict">Loading report</h1>
+    <p id="meta"></p>
+    <div id="notices"></div>
+  </div>
+  <div class="toolbar">
+    <fieldset id="levels"><legend class="sr">Show levels</legend></fieldset>
+    <label class="find"><span>Find</span><input id="search" type="search" autocomplete="off" aria-label="Find by name, path, publisher or hash"></label>
+    <label class="pick phone"><span>Place</span><select id="place"></select></label>
+    <label class="pick" id="changeWrap" hidden><span>Change</span><select id="change"></select></label>
+  </div>
+  <main id="main">
+    <nav id="tree" class="tree well" aria-label="Places things start from"></nav>
+    <section class="list well" aria-label="Autostart entries">
+      <table>
+        <thead><tr id="heads"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="none" hidden>Nothing matches. Tick more levels above, or clear the Find box.</p>
+    </section>
+    <section id="detail" class="props" aria-label="Properties of the selected entry" tabindex="-1"></section>
+  </main>
+  <footer class="status">
+    <span id="count" role="status"></span>
+    <button type="button" id="openCoverage"></button>
+    <button type="button" id="openRemoved" hidden></button>
+    <span class="say">High means "look here first", not "this is malware". A clean report does not prove a PC is clean.</span>
+    <span>Created by Fyzur Rahman</span>
+  </footer>
+</div>
+<dialog id="coverage" aria-labelledby="coverageTitle">
+  <div class="titlebar"><h2 id="coverageTitle">What was checked</h2></div>
+  <div class="scroll well"><table><thead><tr><th>Area</th><th>Entries</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+  <form method="dialog"><button class="push">Close</button></form>
+</dialog>
+<dialog id="removed" aria-labelledby="removedTitle">
+  <div class="titlebar"><h2 id="removedTitle">Gone since the baseline</h2></div>
+  <div class="scroll well"><table><thead><tr><th>Name</th><th>Type</th><th>Location</th></tr></thead><tbody></tbody></table></div>
+  <form method="dialog"><button class="push">Close</button></form>
+</dialog>
+<template id="icons">
+  <svg class="icon High" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1h6l4 4v6l-4 4H5l-4-4V5z"/><path class="ink" d="M7 4h2v5H7zM7 10.5h2v2H7z"/></svg>
+  <svg class="icon Review" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l7.5 14H.5z"/><path class="ink" d="M7.1 6h1.8v4.5H7.1zM7.1 11.6h1.8v1.8H7.1z"/></svg>
+  <svg class="icon Low" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path class="ink" d="M7 3.5h2v2H7zM7 6.8h2v5.7H7z"/></svg>
+  <svg class="icon OK" viewBox="0 0 16 16" aria-hidden="true"><path class="tick" d="M2 8.5l4 4L14 3.5"/></svg>
+</template>
+<noscript><p>This report needs JavaScript, which is all contained in this file. It makes no network requests.</p></noscript>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
