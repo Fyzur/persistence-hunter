@@ -82,7 +82,7 @@ function Get-PHCrashHandler {
     foreach ($view in 64, 32) {
         foreach ($place in $places) {
             $value = [string](Get-PHRegistryData -Hive HKLM -Path $place[0] -Name $place[1] -View $view)
-            if ($value) { New-PHEntry -Category CrashHandler -Name "$(Get-PHLeaf $place[0]) $($place[1]) ($view-bit)" -Location "HKLM\$($place[0])" -Command $value -User 'All users' -Unusual $place[2] -Weight 10 }
+            if ($value -match '\w') { New-PHEntry -Category CrashHandler -Name "$(Get-PHLeaf $place[0]) $($place[1]) ($view-bit)" -Location "HKLM\$($place[0])" -Command $value -User 'All users' -Unusual $place[2] -Weight 10 }
         }
     }
 }
@@ -185,7 +185,6 @@ function Get-PHPolicyScript {
 }
 
 function Get-PHOffice {
-    $documents = 'These load every time the Office program opens.'
     foreach ($scope in @(Get-PHScope)) {
         foreach ($view in 64, 32) {
             if ($scope.Hive -eq 'HKU' -and $view -eq 32) { continue }
@@ -224,7 +223,9 @@ function Get-PHOffice {
         foreach ($folder in 'Word\STARTUP', 'Excel\XLSTART') {
             foreach ($file in @(Get-PHFolderFile "$($scope.Folder)\AppData\Roaming\Microsoft\$folder")) {
                 if (-not $file -or (Get-PHLeaf $file) -like '~$*') { continue }
-                New-PHEntry -Category Office -Name (Get-PHLeaf $file) -Location "$($scope.Folder)\AppData\Roaming\Microsoft\$folder" -Command "`"$file`"" -User $scope.User -Note $documents
+                $unusual = 'A file is set to open with this Office program every time.'; $weight = 15
+                if ((Get-PHLeaf $file) -eq 'PERSONAL.XLSB') { $unusual = ''; $weight = 0 }
+                New-PHEntry -Category Office -Name (Get-PHLeaf $file) -Location "$($scope.Folder)\AppData\Roaming\Microsoft\$folder" -Command "`"$file`"" -User $scope.User -Unusual $unusual -Weight $weight -Note 'Loads every time the Office program opens.'
             }
         }
     }
@@ -319,7 +320,7 @@ function Get-PHAppShim {
         $file = [string](Get-PHRegistryData -Hive HKLM -Path "$path\$id" -Name 'DatabasePath')
         $name = [string](Get-PHRegistryData -Hive HKLM -Path "$path\$id" -Name 'DatabaseDescription')
         if (-not $name) { $name = $id }
-        if ($file) { New-PHEntry -Category AppShim -Name $name -Location "HKLM\$path\$id" -Command $file -User 'All users' -Unusual 'A custom compatibility fix is installed. It can change how a program runs or load a DLL into it.' -Weight 20 -Dll }
+        if ($file) { New-PHEntry -Category AppShim -Name $name -Location "HKLM\$path\$id" -Command $file -User 'All users' -Unusual 'A custom compatibility fix is installed. It can change how a program runs or load a DLL into it.' -Weight 30 -Dll }
     }
 }
 

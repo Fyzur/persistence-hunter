@@ -58,25 +58,28 @@
 | File changed after it was signed | 60 |
 | Tries to switch off Windows security checks | 60 |
 | Trusted Windows program used to run remote or inline script | 50 |
+| Installs a package from the internet | 45 |
 | Hidden (Base64) PowerShell command | 45 |
 | File name pretends to be a document | 40 |
 | Downloads something | 35 |
 | Runs from a network share | 35 |
 | Unsigned file in a temporary or shared folder | 35 |
 | No digital signature | 30 |
+| Starts a program with no visible window through a Windows tool | 25 |
 | File does not exist | 15 |
+| Remote access tool | 15 |
 | Unsigned file created in the last 7 days | 10 |
 
 Some places add points by themselves because they are rarely used honestly. A program that replaces a lock screen tool gets 80, and a hidden scheduled task gets 70.
 
-All rules are in [`Scoring.ps1`](../src/Private/Scoring.ps1) and [`Collectors.ps1`](../src/Private/Collectors.ps1).
+All rules are in [`Scoring.ps1`](../src/Private/Scoring.ps1), [`Collectors.ps1`](../src/Private/Collectors.ps1) and [`RareCollectors.ps1`](../src/Private/RareCollectors.ps1).
 
 ## How it is tested
 
 - Collectors run against a simulated Windows system.
 - Scoring, command parsing and hostile input have their own tests.
 - Safety tests read the source and reject anything that could write, run or connect.
-- GitHub runs a real scan on Windows with both Windows PowerShell 5.1 and PowerShell 7, and checks that two harmless planted entries are caught.
+- GitHub runs a real scan on Windows with both Windows PowerShell 5.1 and PowerShell 7, and checks that four harmless planted entries are caught.
 
 To run the tests yourself:
 
@@ -86,3 +89,14 @@ Invoke-Pester ./tests
 ```
 
 This does a read-only scan. The test that plants entries stays off unless you set `PH_ALLOW_PLANT=1`.
+
+## Credits
+
+Many of the rarer places were first documented by other researchers. Thank you to:
+
+- [persistence-info.github.io](https://persistence-info.github.io/) by Grzegorz Tworek and contributors
+- [Hexacorn](https://www.hexacorn.com/) and the "Beyond good ol' Run key" series
+- [SoK: Systematization, Detection, and Hunting of Windows Malware Persistence Techniques](https://conand.me/publications/vannielen-persistence-2026.pdf) (2026), for the Modify button trick
+- [MITRE ATT&CK](https://attack.mitre.org/) and [Sigma](https://sigmahq.io/)
+
+[Autoruns](https://learn.microsoft.com/sysinternals/downloads/autoruns), [Trawler](https://github.com/joeavanzato/Trawler) and [PersistenceSniper](https://github.com/last-byte/PersistenceSniper) are good tools to compare results with.

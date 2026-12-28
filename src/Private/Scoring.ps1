@@ -77,7 +77,9 @@ function ConvertTo-PHFinding {
         'Network' { & $add 35 'Runs from another computer on the network. The file was not opened, to avoid contacting that computer.' }
         'Denied' { & $add 10 'Windows would not let the scan read this file. Run as administrator to check it.' }
     }
-    if ($null -ne $fact) {
+    # These file types cannot carry a signature, so a missing one says nothing.
+    $unsignable = $target -match '(?i)\.(sdb|xlsb|xlsx|xlsm|xlam|dotx?|dotm|docx?|docm)$'
+    if ($null -ne $fact -and -not $unsignable) {
         switch ($fact.Signature) {
             'HashMismatch' { & $add 60 'The file was changed after it was signed.' }
             'NotTrusted' { & $add 60 'The signature is explicitly not trusted on this PC.' }

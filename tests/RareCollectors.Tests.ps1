@@ -29,7 +29,7 @@ InModuleScope PersistenceHunter {
                 "HKLM\SOFTWARE\Classes\CLSID\{P}\$dll"                         = @{ '' = 'C:\p.dll' }
                 'HKLM\SOFTWARE\Microsoft\AMSI\Providers\{A}'                   = @{ '' = 'x' }
                 "HKLM\SOFTWARE\Classes\CLSID\{A}\$dll"                         = @{ '' = 'C:\a.dll' }
-                "HKLM\$nt\AeDebug"                                             = @{ Debugger = 'C:\dbg.exe -p %ld'; Auto = '1' }
+                "HKLM\$nt\AeDebug"                                             = @{ Debugger = 'C:\dbg.exe -p %ld'; ProtectedDebugger = '-'; Auto = '1' }
                 "$ccs\Control\Session Manager\Environment"                     = @{ DOTNET_STARTUP_HOOKS = 'C:\bad\hook.dll'; Path = 'C:\' }
                 "HKU\$sid\Environment"                                         = @{ COR_PROFILER = '{X}'; COR_PROFILER_PATH = 'C:\bad\prof.dll' }
                 "$ccs\Services\WinSock2\Parameters"                            = @{ AutodialDLL = 'rasadhlp.dll' }
@@ -88,6 +88,12 @@ InModuleScope PersistenceHunter {
             @($found | Where-Object Unusual).Command | Should -Be 'C:\bad\spy.dll'
         }
         It 'finds the file behind an AMSI provider' { @(Get-PHAmsiProvider).Command | Should -Be 'C:\a.dll' }
+        It 'does not blame file types that cannot be signed' {
+            Mock Get-PHFileState { 'Present' }
+            Mock Get-PHCachedFact { [pscustomobject]@{ Signature = 'UnknownError'; Signer = ''; Sha256 = 'A'; Created = ''; Modified = ''; Company = ''; Description = ''; OriginalName = ''; Size = 1 } }
+            (ConvertTo-PHFinding (New-PHEntry AppShim 'A' 'l' 'C:\Windows\AppPatch\x.sdb' -Unusual 'u' -Weight 30 -Dll)).Score | Should -Be 30
+            (ConvertTo-PHFinding (New-PHEntry AppShim 'A' 'l' 'C:\Windows\AppPatch\x.dll' -Unusual 'u' -Weight 30 -Dll)).Score | Should -Be 55
+        }
         It 'finds crash debuggers' { @(Get-PHCrashHandler).Command | Should -Be 'C:\dbg.exe -p %ld' }
         It 'finds .NET hooks and lists a profiler once' {
             @(Get-PHDotNetHook | ForEach-Object Command | Sort-Object) -join ',' | Should -Be 'C:\bad\hook.dll,C:\bad\prof.dll'
