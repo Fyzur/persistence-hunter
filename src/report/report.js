@@ -232,8 +232,8 @@
 
   // Writes a Sigma rule, so the same thing can be looked for on other PCs.
   function sigma(f) {
-    // Single-quoted YAML, one line, with Sigma's wildcards escaped. The values come from the scanned PC.
-    var quote = function (text) { return "'" + String(text).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/([*?])/g, '\\$1').replace(/'/g, "''") + "'"; };
+    // Single-quoted YAML, one line, with backslashes and Sigma's wildcards escaped. The values come from the scanned PC.
+    var quote = function (text) { return "'" + String(text).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/[\\*?]/g, '\\$&').replace(/'/g, "''") + "'"; };
     var place = /^(?:HKLM|HKU\\[^\\]+)\\(.+?)(?: \(32-bit\)| > .*)?$/.exec(f.Location), leaf = String(f.Target || '').split(/[\\/]/).pop(), hex = f.Id.replace(/[^0-9a-f]/g, '').slice(0, 16);
     hex += hex.split('').reverse().join('');
     var lines = ['title: ' + quote('Autostart entry like ' + (leaf || f.Name)), 'id: ' + [hex.slice(0, 8), hex.slice(8, 12), '4' + hex.slice(13, 16), '8' + hex.slice(17, 20), hex.slice(20, 32)].join('-'), 'status: experimental',
