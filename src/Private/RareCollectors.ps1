@@ -68,7 +68,9 @@ function Get-PHAmsiProvider {
         foreach ($id in @(Get-PHRegistrySubKey -Hive HKLM -Path 'SOFTWARE\Microsoft\AMSI\Providers' -View $view)) {
             if (-not $id) { continue }
             $file = Get-PHClassFile $id -View $view
-            if ($file) { New-PHEntry -Category AmsiProvider -Name "$id ($view-bit)" -Location 'HKLM\SOFTWARE\Microsoft\AMSI\Providers' -Command $file -User 'All users' -Dll }
+            $unusual = ''; $weight = 0
+            if (-not $file) { $unusual = 'This antivirus hook is registered, but the scan could not find its file.'; $weight = 10 }
+            New-PHEntry -Category AmsiProvider -Name "$id ($view-bit)" -Location 'HKLM\SOFTWARE\Microsoft\AMSI\Providers' -Command $file -User 'All users' -Unusual $unusual -Weight $weight -Dll
         }
     }
 }
@@ -382,7 +384,7 @@ function Get-PHShellAddOn {
         }
     }
     $trust = 'SOFTWARE\Microsoft\Cryptography\Providers\Trust'
-    $normal = 'wintrust.dll', 'softpub.dll', 'mssign32.dll', 'urlmon.dll', 'cryptdlg.dll', 'cryptui.dll', 'wdscore.dll', 'mscat32.dll', 'initpki.dll', 'ieframe.dll', 'mscorsec.dll', 'mscorsecimpl.dll'
+    $normal = 'wintrust.dll', 'softpub.dll', 'mssign32.dll', 'urlmon.dll', 'cryptdlg.dll', 'cryptui.dll', 'wdscore.dll', 'mscat32.dll', 'initpki.dll', 'ieframe.dll', 'mscorsec.dll', 'mscorsecimpl.dll', 'mso.dll'
     foreach ($step in 'FinalPolicy', 'Message', 'Signature', 'Certificate', 'CertCheck', 'Initialization') {
         foreach ($id in @(Get-PHRegistrySubKey -Hive HKLM -Path "$trust\$step")) {
             if (-not $id) { continue }

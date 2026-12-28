@@ -115,7 +115,7 @@ The full list with ATT&CK technique numbers is in [How it works](docs/HOW_IT_WOR
 
 ## Tested on real Windows
 
-Every change runs 209 tests on a real Windows machine, with both Windows PowerShell 5.1 and PowerShell 7. That includes a full scan, and planting four harmless autostart entries to check that all are rated High.
+Every change runs 211 tests on a real Windows machine, with both Windows PowerShell 5.1 and PowerShell 7. That includes a full scan, and planting four harmless autostart entries to check that all are rated High.
 
 On GitHub's clean Windows machine, this version checks 767 entries and rates 0 High, 7 Review, 12 Low and 748 OK.
 

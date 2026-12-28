@@ -29,6 +29,12 @@ InModuleScope PersistenceHunter {
                 "HKLM\SOFTWARE\Classes\CLSID\{P}\$dll"                         = @{ '' = 'C:\p.dll' }
                 'HKLM\SOFTWARE\Microsoft\AMSI\Providers\{A}'                   = @{ '' = 'x' }
                 "HKLM\SOFTWARE\Classes\CLSID\{A}\$dll"                         = @{ '' = 'C:\a.dll' }
+                'HKLM\SOFTWARE\Microsoft\AMSI\Providers\{NOFILE}'              = @{ '' = 'x' }
+                "HKU\${sid}_Classes\CLSID\{SAME}\$dll"                       = @{ '' = 'C:\Users\sam\py.dll' }
+                "HKLM\SOFTWARE\Classes\CLSID\{SAME}\$dll"                      = @{ '' = 'C:\Windows\py.dll' }
+                "HKU\${sid}_Classes\CLSID\{OTHER}\$dll"                      = @{ '' = 'C:\Users\sam\evil.dll' }
+                "HKLM\SOFTWARE\Classes\CLSID\{OTHER}\$dll"                     = @{ '' = 'C:\Windows\real.dll' }
+                "$ccs\Services\Placeholder"                                   = @{ Type = 32; Start = 4; ImagePath = 'C:\p.exe'; FailureCommand = 'not used' }
                 "HKLM\$nt\AeDebug"                                             = @{ Debugger = 'C:\dbg.exe -p %ld'; ProtectedDebugger = '-'; Auto = '1' }
                 "$ccs\Control\Session Manager\Environment"                     = @{ DOTNET_STARTUP_HOOKS = 'C:\bad\hook.dll'; Path = 'C:\' }
                 "HKU\$sid\Environment"                                         = @{ COR_PROFILER = '{X}'; COR_PROFILER_PATH = 'C:\bad\prof.dll' }
@@ -96,7 +102,17 @@ InModuleScope PersistenceHunter {
             $found.Count | Should -Be 3
             @($found | Where-Object Unusual).Command | Should -Be 'C:\bad\spy.dll'
         }
-        It 'finds the file behind an AMSI provider' { @(Get-PHAmsiProvider).Command | Should -Be 'C:\a.dll' }
+        It 'finds the file behind an AMSI provider and never hides one without a file' {
+            $found = @(Get-PHAmsiProvider)
+            ($found | Where-Object Name -Like '{A}*').Command | Should -Be 'C:\a.dll'
+            ($found | Where-Object Name -Like '{NOFILE}*').Unusual | Should -Match 'could not find its file'
+        }
+        It 'rates a different file higher than a newer copy of the same one' {
+            $found = @(Get-PHComOverride)
+            ($found | Where-Object Name -EQ '{SAME}').Weight | Should -Be 15
+            ($found | Where-Object Name -EQ '{OTHER}').Weight | Should -Be 30
+        }
+        It 'ignores placeholder recovery commands' { @(Get-PHService | Where-Object Name -EQ 'Placeholder').Count | Should -Be 0 }
         It 'does not blame file types that cannot be signed' {
             Mock Get-PHFileState { 'Present' }
             Mock Get-PHCachedFact { [pscustomobject]@{ Signature = 'UnknownError'; Signer = ''; Sha256 = 'A'; Created = ''; Modified = ''; Company = ''; Description = ''; OriginalName = ''; Size = 1 } }

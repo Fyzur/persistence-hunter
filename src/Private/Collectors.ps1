@@ -153,7 +153,8 @@ function Get-PHService {
         }
         if (($type -band 0x30) -eq 0) { continue }
 
-        if ($values.ContainsKey('FailureCommand') -and [string]$values['FailureCommand']) {
+        # Windows ships a few services with a placeholder here instead of a real command.
+        if ($values.ContainsKey('FailureCommand') -and [string]$values['FailureCommand'] -and [string]$values['FailureCommand'] -notin @('not used', 'customScript.cmd')) {
             New-PHEntry -Category ServiceRecovery -Name $name -Location $location -Command ([string]$values['FailureCommand']) -User 'SYSTEM' -Note $note -Unusual 'A command runs if this service fails.' -Weight 10
         }
         $kind = 'Service'
@@ -355,7 +356,10 @@ function Get-PHComOverride {
                 $system = [string](Get-PHRegistryData -Hive HKLM -Path "SOFTWARE\Classes\CLSID\$id\$kind" -Name '')
                 if (-not $system) { continue }
                 if ((Expand-PHPath $system).Trim('"') -eq (Expand-PHPath -Text $command -ProfilePath $user.Folder).Trim('"')) { continue }
-                New-PHEntry -Category ComHijack -Name $id -Location "HKU\$root\$id\$kind" -Command $command -User $user.Name -ProfilePath $user.Folder -Note "System-wide value: $system" -Unusual 'This replaces a system component for one user.' -Weight 30 -Dll:($kind -eq 'InprocServer32')
+                # A newer copy of the same file, as Python installs, is less odd than a different file. The signature still counts.
+                $weight = 30
+                if ((Get-PHLeaf $system).Trim('"') -eq (Get-PHLeaf $command).Trim('"')) { $weight = 15 }
+                New-PHEntry -Category ComHijack -Name $id -Location "HKU\$root\$id\$kind" -Command $command -User $user.Name -ProfilePath $user.Folder -Note "System-wide value: $system" -Unusual 'This replaces a system component for one user.' -Weight $weight -Dll:($kind -eq 'InprocServer32')
             }
         }
     }
