@@ -382,7 +382,7 @@ function Get-PHShellAddOn {
         }
     }
     $trust = 'SOFTWARE\Microsoft\Cryptography\Providers\Trust'
-    $normal = 'wintrust.dll', 'softpub.dll', 'mssign32.dll', 'urlmon.dll', 'cryptdlg.dll', 'cryptui.dll', 'wdscore.dll', 'mscat32.dll', 'initpki.dll'
+    $normal = 'wintrust.dll', 'softpub.dll', 'mssign32.dll', 'urlmon.dll', 'cryptdlg.dll', 'cryptui.dll', 'wdscore.dll', 'mscat32.dll', 'initpki.dll', 'ieframe.dll', 'mscorsec.dll', 'mscorsecimpl.dll'
     foreach ($step in 'FinalPolicy', 'Message', 'Signature', 'Certificate', 'CertCheck', 'Initialization') {
         foreach ($id in @(Get-PHRegistrySubKey -Hive HKLM -Path "$trust\$step")) {
             if (-not $id) { continue }

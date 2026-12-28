@@ -53,6 +53,8 @@ It is for people who want to know what runs on their own PC, analysts taking a f
 
 ## Download
 
+> **Note:** this page describes the next version, 0.2.0. The newest release is still 0.1.1, which has fewer checks and the older look. To try the new one now, click **Code**, then **Download ZIP** at the top of this page.
+
 You need Windows 10, Windows 11, or Windows Server 2016 or later.
 
 **The easy way**
@@ -113,9 +115,9 @@ The full list with ATT&CK technique numbers is in [How it works](docs/HOW_IT_WOR
 
 ## Tested on real Windows
 
-Every change runs 192 tests on a real Windows machine, with both Windows PowerShell 5.1 and PowerShell 7. That includes a full scan, and planting four harmless autostart entries to check that all are rated High.
+Every change runs 209 tests on a real Windows machine, with both Windows PowerShell 5.1 and PowerShell 7. That includes a full scan, and planting four harmless autostart entries to check that all are rated High.
 
-On GitHub's clean Windows machine, the development version checked 685 entries and rated 0 High, 6 Review, 10 Low and 669 OK.
+On GitHub's clean Windows machine, this version checks 767 entries and rates 0 High, 7 Review, 12 Low and 748 OK.
 
 ## Is it safe to run?
 
