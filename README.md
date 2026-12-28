@@ -42,7 +42,7 @@ It is for people who want to know what runs on their own PC, analysts taking a f
 
 You need Windows 10, Windows 11, or Windows Server 2016 or later. There is nothing to install.
 
-**1. Download it.** At the top of this page, click **Code**, then **Download ZIP**.
+**1. Download it.** Open the [Releases page](https://github.com/Fyzur/persistence-hunter/releases) and click the `PersistenceHunter` ZIP under the newest version.
 
 **2. Unblock it.** Right-click the ZIP and choose **Properties**. If there is an **Unblock** box, tick it and click **OK**.
 
@@ -52,8 +52,7 @@ You need Windows 10, Windows 11, or Windows Server 2016 or later. There is nothi
 
 **5. Wait about a minute.** The report opens in your browser. It is also saved in a `PersistenceHunter` folder inside your user folder.
 
-> [!NOTE]
-> This page describes the next version, 0.2.0. The [Releases page](https://github.com/Fyzur/persistence-hunter/releases) still has 0.1.1, which has fewer checks and an older look.
+Each release has a `SHA256SUMS.txt` file and a short command, so you can confirm your download was not changed.
 
 Want to look around first? Open PowerShell in the folder and run `.\PersistenceHunter.ps1 -Demo`. It shows a report with made-up data and scans nothing.
 

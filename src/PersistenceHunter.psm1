@@ -1,7 +1,7 @@
 Set-StrictMode -Version 2.0
 
 $script:ModuleRoot = $PSScriptRoot
-$script:ToolVersion = '0.1.1'
+$script:ToolVersion = '0.2.0'
 $script:SignatureCache = @{}
 $script:DriverList = $null
 

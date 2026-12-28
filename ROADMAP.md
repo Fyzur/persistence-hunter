@@ -4,25 +4,21 @@ Ideas for future versions. No dates are promised, and the order may change. Have
 
 Everything here must keep the ground rules: read-only, no network code, nothing to install, and a reason for every point.
 
-## Next: 0.2, less noise
+## Done in 0.2
 
-- [x] **Trusted list.** Save entries you have checked so later scans keep them out of the way. If the file or command changes, the entry comes back.
-- [x] **"How to turn this off safely" for each type.** Written steps only. The tool still changes nothing.
-- [x] **One-page summary to print or attach to a ticket.** Counts, the flagged entries and the reasons.
+- [x] Trusted list, turn-off steps for every type, and a one-page summary to print
+- [x] Office add-ins, Group Policy scripts, print processors, Remote Desktop programs, and browser extensions added by a policy or another program
+- [x] Known bad drivers, from the public LOLDrivers list
+- [x] Sigma rules, ready-made and made from any finding
+- [x] A ready-made prompt for your own AI
 
-## Then: 0.3, more places
+## Next: 0.3, deeper checks
 
-- [x] **Browser extensions added by a policy or another program** in Chrome, Edge and Brave
 - [ ] **All browser extensions**, including Firefox, with the permissions each one has (T1176)
-- [x] **Office add-ins and startup templates** (T1137)
-- [x] **Group Policy scripts** that run at startup and sign-in (T1037)
 - [ ] **Services with weak spots**, such as files that any user can replace
-- [x] **Print processors and Remote Desktop startup programs** (T1547.012, T1547)
 
 ## Later: 0.4, for security teams
 
-- [x] **Sigma rules.** Ready-made ones, and one made from any finding
-- [x] **Known bad drivers.** Match drivers against the public LOLDrivers list, kept inside the tool so nothing is downloaded
 - [ ] **Offline scans.** Read the disk of a PC that is switched off
 - [ ] **Wazuh kit.** Ready-made rules and setup steps for the NDJSON output
 - [ ] **Compare several PCs** and show what only one of them has

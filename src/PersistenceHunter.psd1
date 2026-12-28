@@ -1,6 +1,6 @@
 @{
     RootModule           = 'PersistenceHunter.psm1'
-    ModuleVersion        = '0.1.1'
+    ModuleVersion        = '0.2.0'
     GUID                 = '5b0b6b1e-4f0e-4c55-9a43-1d5f0a7c2e91'
     Author               = 'Fyzur Rahman'
     Copyright            = '(c) 2026 Fyzur Rahman. MIT License.'
