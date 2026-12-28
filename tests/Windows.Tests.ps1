@@ -21,6 +21,7 @@ Describe 'Real scan' -Skip:(-not $onWindows) {
         $again = @(Invoke-PersistenceHunt -NoOpen -PassThru -OutputFolder $script:out -Baseline $file -Format Json)
         @($again | Where-Object Change -EQ 'Same').Count | Should -BeGreaterThan ($again.Count * 0.95)
     }
+    It 'shows what it rated above OK' { $script:findings | Where-Object Level -NE 'OK' | ForEach-Object { Write-Host "$($_.Level) $($_.Score) $($_.Category) | $($_.Name) | $($_.Target) | $(@($_.Reasons | ForEach-Object { $_.Text }) -join ' ')" } }
     It 'has no collector crash' {
         $script:head.Coverage | ForEach-Object { Write-Host "$($_.Status) $($_.Title) $($_.Count) $($_.Message)" }
         @($script:head.Coverage | Where-Object { $_.Status -ne 'OK' -and $_.Message -notmatch 'denied' }).Count | Should -Be 0
@@ -36,17 +37,25 @@ Describe 'Planted entries' -Skip:(-not $canPlant) {
         Set-ItemProperty $script:run 'PH-Test-Run' "wscript.exe `"$script:script`""
         $action = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$script:script`""
         Register-ScheduledTask -TaskName 'PH-Test-Task' -Action $action | Out-Null
+        # Two rarer places. Office is not run and nobody signs in, so neither is ever used.
+        $script:perf = 'HKCU:\SOFTWARE\Microsoft\Office Test\Special\Perf'
+        New-Item $script:perf -Force -Value (Join-Path $env:PUBLIC 'ph-test.dll') | Out-Null
+        $script:windowsKey = 'HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows'
+        Set-ItemProperty $script:windowsKey 'Load' $script:script
         $script:planted = @(Invoke-PersistenceHunt -NoOpen -PassThru -OutputFolder $script:out -Format Json)
     }
     AfterAll {
         Remove-ItemProperty $script:run 'PH-Test-Run' -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName 'PH-Test-Task' -Confirm:$false -ErrorAction SilentlyContinue
+        Remove-Item 'HKCU:\SOFTWARE\Microsoft\Office Test' -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-ItemProperty $script:windowsKey 'Load' -ErrorAction SilentlyContinue
         Remove-Item $script:script -Force -ErrorAction SilentlyContinue
     }
-    It 'catches the planted <Name>' -TestCases @(@{ Name = 'PH-Test-Run' }, @{ Name = 'PH-Test-Task' }) {
+    It 'catches the planted <Name>' -TestCases @(@{ Name = 'PH-Test-Run' }, @{ Name = 'PH-Test-Task' }, @{ Name = 'Office Test (64-bit)' }, @{ Name = 'Load' }) {
         param($Name)
         $hit = $script:planted | Where-Object Name -EQ $Name
         $hit | Should -Not -BeNullOrEmpty
         $hit.Level | Should -Be 'High'
     }
+    It 'links entries that start the same file' { @($script:planted | Where-Object Name -EQ 'PH-Test-Run').Related -join ' ' | Should -Match 'PH-Test-Task' }
 }

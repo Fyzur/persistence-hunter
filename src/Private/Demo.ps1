@@ -20,6 +20,7 @@ function Get-PHDemoData {
         New-PHEntry LsaPackage 'scecli' 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa > Notification Packages' 'scecli' 'SYSTEM' -Dll
         New-PHEntry ScheduledTask 'StartupAppTask' '\Microsoft\Windows\Application Experience\' '%windir%\system32\rundll32.exe Startupscan.dll,SusRunTask' 'SYSTEM'
         New-PHEntry ScheduledTask 'Updater' '\' 'wscript.exe "C:\Users\Public\update.vbs"' 'sam' -Note 'Author: PC\sam.'
+        New-PHEntry ScheduledTask 'HostSync' '\' "$profilePath\AppData\Roaming\svchost.exe" 'sam' -Note 'Author: PC\sam.'
         New-PHEntry WmiSubscription 'SyncConsumer' 'root\subscription > CommandLineEventConsumer' 'C:\ProgramData\sync\agent.exe' 'SYSTEM' -Note 'Trigger: SELECT * FROM __InstanceModificationEvent WITHIN 60' -Unusual 'WMI is set to run a command or script when an event happens.' -Weight 45
         New-PHEntry ImageHijack 'sethc.exe > Debugger' 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe' 'C:\Windows\System32\cmd.exe' 'All users' -Unusual 'Starting sethc.exe runs this instead. It can be opened from the lock screen without signing in.' -Weight 80
         New-PHEntry PsProfile 'profile.ps1' "$profilePath\Documents\PowerShell" "`"$profilePath\Documents\PowerShell\profile.ps1`"" 'sam'

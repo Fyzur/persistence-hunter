@@ -1,0 +1,23 @@
+title: Scheduled Task Hidden by Deleting Its Security Descriptor
+id: 19da8e71-9167-501c-b0ab-dcf48e433dcd
+status: experimental
+description: The SD value of a scheduled task was deleted. The task keeps running but no longer shows in Task Scheduler.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1053.005
+logsource:
+    product: windows
+    category: registry_event
+detection:
+    selection:
+        EventType: DeleteValue
+        TargetObject|contains: '\Schedule\TaskCache\Tree\'
+        TargetObject|endswith: '\SD'
+    condition: selection
+falsepositives:
+    - Unknown
+level: high

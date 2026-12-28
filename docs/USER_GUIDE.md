@@ -17,9 +17,12 @@ Want to look around first? `.\PersistenceHunter.ps1 -Demo` makes a report from m
   - **Why** lists each warning sign and its points, and what to check next.
   - **Command** shows exactly what runs, with hidden PowerShell decoded.
   - **File** shows the signature, dates, hash and ATT&CK technique.
+  - **Turn it off** gives safe steps for that kind of entry. The tool never changes anything itself.
 - **Status bar:** click the areas link to see whether any place could not be read.
 
-**Mark as reviewed** crosses an entry off your list. **Copy summary** copies the details for a ticket or a message.
+**Mark as reviewed** crosses an entry off your list. **Copy summary** copies the details for a ticket or a message. **Copy Sigma rule** makes a detection rule from the entry, so a security team can look for it on other PCs. Test the rule before relying on it.
+
+Tick **Hide Microsoft-signed** to see only what other companies added. Remember that attackers can start their own code through Microsoft programs, so untick it before you finish.
 
 ## Working through a flagged entry
 

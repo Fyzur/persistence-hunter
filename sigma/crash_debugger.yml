@@ -1,0 +1,25 @@
+title: Crash or Hang Debugger Set
+id: 8700d9b0-b540-5c46-ba7c-7a4abbe79773
+status: experimental
+description: A program was set to run when other programs crash or hang.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1546
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|endswith:
+            - '\CurrentVersion\AeDebug\Debugger'
+            - '\Windows Error Reporting\Hangs\Debugger'
+    filter:
+        Details|contains: 'vsjitdebugger.exe'
+    condition: selection and not filter
+falsepositives:
+    - Debuggers and developer tools being installed
+level: medium

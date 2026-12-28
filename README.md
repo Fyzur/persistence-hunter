@@ -38,7 +38,10 @@ It is for people who want to know what runs on their own PC, analysts taking a f
 | | |
 | --- | --- |
 | **Explains itself** | No mystery verdicts. Every point has a reason you can read. |
-| **Looks widely** | 24 kinds of autostart entry, including Run keys, services, drivers, scheduled tasks, WMI, COM overrides and lock screen hijacks. |
+| **Looks widely** | 39 kinds of autostart entry, from Run keys, services and scheduled tasks to password-stealing sign-in DLLs, Office tricks and browser extensions. |
+| **Shows how to turn it off** | Safe steps for every kind of entry. You do them by hand; the tool never does. |
+| **Connects the dots** | Tells you when the same file starts from more than one place, so you do not remove only half of it. |
+| **Writes Sigma rules** | Copy a rule from any flagged entry to look for it on other PCs, or use the [ready-made ones](sigma/README.md). |
 | **Finds hidden tasks** | Spots scheduled tasks hidden from Task Scheduler, a trick used by the Tarrask malware. |
 | **Decodes PowerShell** | Shows what hidden commands say, without running them. |
 | **Compares scans** | Shows what is new, changed or gone since a clean scan. |
@@ -99,10 +102,10 @@ The **[user guide](docs/USER_GUIDE.md)** has more examples, explains the report,
 
 | When it runs | Places |
 | --- | --- |
-| Windows starts | Services, drivers, boot commands, LSA packages, print monitors, time providers |
-| You sign in | Run keys, Startup folders, Winlogon, Active Setup, logon scripts |
-| Schedule or event | Scheduled tasks (including hidden ones), WMI subscriptions, BITS jobs, service recovery commands, screensavers |
-| Another app opens | Image File Execution Options, AppInit and AppCert DLLs, COM overrides, PowerShell profiles, Netsh helpers, accessibility tools, Command Prompt AutoRun |
+| Windows starts | Services, drivers, boot commands, LSA packages, print monitors and processors, time providers, system DLL hooks |
+| You sign in | Run keys, Startup folders, Winlogon, Active Setup, logon and Group Policy scripts, sign-in and password DLLs, Remote Desktop programs |
+| Schedule or event | Scheduled tasks (including hidden ones), WMI subscriptions, BITS jobs, service recovery commands, services started by an event, crash debuggers, Windows maintenance commands, screensavers |
+| Another app opens | Image File Execution Options, AppInit and AppCert DLLs, COM overrides, PowerShell profiles, Netsh helpers, accessibility tools, Command Prompt AutoRun, Office add-ins and startup files, .NET hooks, file type hijacks, compatibility fixes, AMSI providers, browser extensions added from outside, Modify buttons of installed programs |
 
 The full list with ATT&CK technique numbers is in [How it works](docs/HOW_IT_WORKS.md).
 
@@ -124,7 +127,7 @@ The launcher uses `-ExecutionPolicy Bypass` for its own window only, because Win
 ## What it cannot do
 
 - It does not block or remove anything, and it does not watch in the background. Keep your antivirus on.
-- It checks only the places listed above. Office add-ins, browser extensions, group policy scripts and firmware are not covered.
+- It checks only the places listed above. Extensions you added inside a browser, DLLs swapped inside a program folder, and firmware are not covered.
 - It sees users who are signed in, not every account on the PC.
 - Malware with kernel access can lie to any tool on the same PC. In a serious incident, examine the disk from another machine.
 - A signed file is not always harmless, and a clean report does not prove a PC is clean.

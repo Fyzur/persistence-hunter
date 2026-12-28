@@ -11,7 +11,7 @@
     { id: 'App', title: 'When another app opens' }
   ];
   var all = list(data.Findings);
-  var state = { level: { High: true, Review: true, Low: false, OK: false }, stage: '', category: '', change: '', text: '', selected: '', sort: '', down: false, tab: 'why' };
+  var state = { level: { High: true, Review: true, Low: false, OK: false }, stage: '', category: '', change: '', others: false, text: '', selected: '', sort: '', down: false, tab: 'why' };
   var narrow = window.matchMedia('(max-width:820px)');
   var columns = [['Score', 'Level'], ['Name', 'Name'], ['Category', 'Type'], ['Target', 'Runs'], ['Publisher', 'Signed by']];
   var storeKey = 'persistence-hunter:' + data.Computer + ':' + data.Started;
@@ -47,6 +47,7 @@
     if (state.stage && f.Stage !== state.stage) { return false; }
     if (state.category && f.CategoryId !== state.category) { return false; }
     if (state.change && f.Change !== state.change) { return false; }
+    if (state.others && f.Signature === 'Valid' && /^Microsoft/.test(f.Publisher)) { return false; }
     if (state.text) {
       var hay = [f.Name, f.Command, f.Decoded, f.Target, f.Publisher, f.Company, f.Sha256, f.Location, f.User, f.Technique, f.Category].join('\n').toLowerCase();
       if (hay.indexOf(state.text) < 0) { return false; }
@@ -178,7 +179,25 @@
   function summary(f) {
     var lines = ['[' + f.Level + ' ' + f.Score + '] ' + f.Category + ': ' + f.Name, 'Computer: ' + data.Computer, 'User: ' + f.User, 'Location: ' + f.Location, 'Command: ' + f.Command, 'File: ' + f.Target, 'SHA256: ' + f.Sha256, 'Signature: ' + f.Signature + ' ' + f.Publisher, 'ATT&CK: ' + f.Technique];
     list(f.Reasons).forEach(function (r) { lines.push('- ' + r.Text); });
+    if (list(f.Related).length) { lines.push('Also starts from: ' + list(f.Related).join('; ')); }
     return lines.join('\n');
+  }
+
+  // Writes a Sigma rule, so the same thing can be looked for on other PCs.
+  function sigma(f) {
+    // Single-quoted YAML, one line, with Sigma's wildcards escaped. The values come from the scanned PC.
+    var quote = function (text) { return "'" + String(text).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/([*?])/g, '\\$1').replace(/'/g, "''") + "'"; };
+    var place = /^(?:HKLM|HKU\\[^\\]+)\\(.+?)(?: \(32-bit\)| > .*)?$/.exec(f.Location), leaf = String(f.Target || '').split(/[\\/]/).pop(), hex = f.Id.replace(/[^0-9a-f]/g, '').slice(0, 16);
+    hex += hex.split('').reverse().join('');
+    var lines = ['title: ' + quote('Autostart entry like ' + (leaf || f.Name)), 'id: ' + [hex.slice(0, 8), hex.slice(8, 12), '4' + hex.slice(13, 16), '8' + hex.slice(17, 20), hex.slice(20, 32)].join('-'), 'status: experimental',
+      'description: ' + quote('Made by Persistence Hunter from one finding (' + f.Category + '). Test it before you rely on it.'), 'date: ' + new Date().toISOString().slice(0, 10), 'tags:', '    - attack.persistence', '    - attack.' + String(f.Technique).toLowerCase(), 'logsource:', '    product: windows'];
+    if (place) {
+      lines.push('    category: registry_set', 'detection:', '    selection:', '        TargetObject|contains: ' + quote('\\' + place[1].replace(/^SOFTWARE\\/i, '')));
+      if (leaf) { lines.push('        Details|contains: ' + quote(leaf)); }
+    } else {
+      lines.push('    category: process_creation', 'detection:', '    selection:', '        CommandLine|contains: ' + quote(leaf || f.Command || f.Name));
+    }
+    return lines.concat(['    condition: selection', 'falsepositives:', '    - The same program installed normally', 'level: ' + (f.Level === 'High' ? 'high' : 'medium'), '']).join('\n');
   }
 
   var fileStates = { Present: '', Missing: 'File not found', Denied: 'Access denied', Network: 'On a network share, not opened', Unresolved: 'Could not work out the file' };
@@ -201,12 +220,24 @@
         add(ul, add(el('li', 'total'), meter(f.Score, f.Level), el('b', '', f.Score), el('span', '', 'Total' + (sum > 100 ? ', capped at 100' : '') + '. Rated ' + f.Level + '.')));
         add(split, ul);
       } else { add(split, el('p', '', 'No warning signs found.')); }
-      add(box, add(split, add(el('p', 'advice'), el('b', '', 'What to check'), el('span', '', f.Check))));
+      var side = add(el('div', 'side'), add(el('p', 'advice'), el('b', '', 'What to check'), el('span', '', f.Check))), related = list(f.Related);
+      if (related.length) {
+        var places = el('ul');
+        related.forEach(function (r) { add(places, el('li', '', r)); });
+        add(side, add(el('div', 'advice also'), el('b', '', 'The same file also starts from'), places, el('span', '', 'Turning off only one of them is not enough.')));
+      }
+      add(box, add(split, side));
     },
     command: function (f, box) {
       add(box, el('h3', '', 'Command'), el('pre', '', f.Command || 'No command recorded'));
       if (f.Decoded) { add(box, el('h3', '', 'Decoded from Base64'), el('pre', '', f.Decoded)); }
       if (f.Location) { add(box, el('h3', '', 'Found in'), el('pre', '', f.Location)); }
+    },
+    off: function (f, box) {
+      if (f.Level === 'OK' && f.Signature === 'Valid' && /^Microsoft/.test(f.Publisher)) { add(box, el('p', '', 'This looks like a normal part of Windows. Leave it on.')); return; }
+      add(box, el('h3', '', 'First'), el('p', 'step', 'Be sure what it is. Save this report and create a restore point, so you can go back.'), el('h3', '', 'Then'), el('p', 'step', f.Off));
+      if (f.Level === 'High') { add(box, el('h3', '', 'If you think it is malware'), el('p', 'step', 'Do not open the file. Disconnect the PC from the network and run a full Microsoft Defender scan, including the offline scan. On a work PC, stop and tell the security team.')); }
+      add(box, el('p', 'step dim', 'Persistence Hunter never changes anything. These steps are for you to do by hand.'));
     },
     file: function (f, box) {
       var dl = el('dl');
@@ -229,7 +260,7 @@
       add(box, dl);
     }
   };
-  var tabs = [['why', 'Why'], ['command', 'Command'], ['file', 'File']];
+  var tabs = [['why', 'Why'], ['command', 'Command'], ['file', 'File'], ['off', 'Turn it off']];
 
   function drawDetail() {
     var box = clear(byId('detail'));
@@ -269,7 +300,7 @@
       try { localStorage.setItem(storeKey, JSON.stringify(reviewed)); } catch (e) { /* kept for this visit only */ }
       drawRows(); drawDetail(); document.querySelector('.acts button').focus();
     });
-    add(acts, mark, copyButton('Copy summary', summary(f)));
+    add(acts, mark, copyButton('Copy summary', summary(f)), f.Level === 'OK' ? null : copyButton('Copy Sigma rule', sigma(f)));
     if (/^[0-9A-Fa-f]{64}$/.test(f.Sha256) && !data.Demo) {
       add(acts, copyButton('Copy hash', f.Sha256));
       var vt = el('a', '', 'Look up hash on VirusTotal'); vt.href = 'https://www.virustotal.com/gui/file/' + f.Sha256;
@@ -318,9 +349,10 @@
   place.addEventListener('change', function () { var p = place.value.split('/'); setPlace(p[0], p[1]); });
   if (data.Compared) {
     var ch = byId('change'); byId('changeWrap').hidden = false;
-    option(ch, '', 'Any'); option(ch, 'New', 'New since baseline'); option(ch, 'Changed', 'Changed since baseline'); option(ch, 'Same', 'Unchanged');
+    option(ch, '', 'Any'); option(ch, 'New', 'New since baseline'); option(ch, 'Changed', 'Changed since baseline'); option(ch, 'Same', 'Unchanged'); option(ch, 'Not checked before', 'Not checked before');
     ch.addEventListener('change', function () { state.change = ch.value; draw(); });
   }
+  byId('others').addEventListener('change', function () { state.others = this.checked; draw(); });
   byId('search').addEventListener('input', function () { state.text = this.value.trim().toLowerCase(); draw(); });
   byId('rows').addEventListener('click', function (e) {
     var tr = e.target.closest('tr'); if (!tr) { return; }

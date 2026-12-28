@@ -1,0 +1,23 @@
+title: .NET Startup Hook or AppDomain Manager Set
+id: 5d23cb23-1ad9-52a1-af8f-dfa8569cd916
+status: experimental
+description: An environment variable was set that loads extra code into .NET programs.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1574
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|endswith:
+            - '\Environment\DOTNET_STARTUP_HOOKS'
+            - '\Environment\APPDOMAIN_MANAGER_ASM'
+    condition: selection
+falsepositives:
+    - Developer and monitoring tools
+level: high

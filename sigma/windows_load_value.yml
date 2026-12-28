@@ -1,0 +1,27 @@
+title: Old Windows Load Value Set
+id: 02c9b3a6-cd4e-5e9a-b890-378e3cfb2337
+status: experimental
+description: A program was set in the Load or Run value kept from win.ini. Windows still starts it at sign-in.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|endswith:
+            - '\Windows NT\CurrentVersion\Windows\Load'
+            - '\Windows NT\CurrentVersion\Windows\Run'
+    filter:
+        Details:
+            - ''
+            - '(Empty)'
+    condition: selection and not filter
+falsepositives:
+    - Very old software
+level: high

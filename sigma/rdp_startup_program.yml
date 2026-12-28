@@ -1,0 +1,30 @@
+title: Remote Desktop Startup Program Set
+id: 22cf691a-3277-5093-b0d1-28b2014170d2
+status: experimental
+description: A program was set to run for people who connect with Remote Desktop.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1547
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|endswith:
+            - '\Terminal Server\Wds\rdpwd\StartupPrograms'
+            - '\RDP-Tcp\InitialProgram'
+            - '\Terminal Services\InitialProgram'
+    filter:
+        Details:
+            - ''
+            - '(Empty)'
+            - 'rdpclip'
+            - 'rdpclip.exe'
+    condition: selection and not filter
+falsepositives:
+    - Kiosk and remote app setups
+level: medium

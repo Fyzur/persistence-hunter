@@ -85,13 +85,14 @@ function Invoke-PersistenceHunt {
 
     $findings = @($findings | Sort-Object @{ Expression = 'Score'; Descending = $true }, Category, Name)
     Resolve-PHDuplicateId $findings
+    Set-PHRelated $findings
     $removed = @()
     if ($Baseline) { $removed = @(Compare-PHBaseline -Findings $findings -Path $Baseline) }
 
     $report = [pscustomobject][ordered]@{
         Tool = 'Persistence Hunter'; Version = $script:ToolVersion; Computer = $computer; Administrator = $admin; Demo = [bool]$Demo
         Started = $started.ToString('o'); Seconds = [Math]::Round(([datetime]::UtcNow - $started).TotalSeconds, 1)
-        Compared = [bool]$Baseline; Removed = @($removed); Coverage = @($coverage); Findings = @($findings)
+        Checks = @($script:Categories.Keys | Sort-Object); Compared = [bool]$Baseline; Removed = @($removed); Coverage = @($coverage); Findings = @($findings)
     }
 
     [void][IO.Directory]::CreateDirectory($OutputFolder)

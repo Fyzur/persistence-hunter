@@ -1,0 +1,21 @@
+title: Office Test DLL Persistence
+id: 4deb3a99-f78e-5f48-8c81-169d5751d40c
+status: experimental
+description: A DLL was set in the Office Test key, which every Office program loads. The key should not exist.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1137.002
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains: '\Microsoft\Office Test\Special\Perf'
+    condition: selection
+falsepositives:
+    - Unknown
+level: high

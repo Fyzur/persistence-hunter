@@ -10,10 +10,14 @@ $script:TextRules = @(
     @{ Id = 'in-memory'; Points = 25; Reason = 'Builds and runs code in memory.'; Pattern = '\bIE[X]\b|Invoke-Ex[p]ression|FromBase64[S]tring|Reflection\.As[s]embly|Virtual[A]lloc' }
     @{ Id = 'tamper'; Points = 60; Reason = 'Tries to switch off Windows security checks.'; Pattern = 'Amsi[U]tils|amsiInit[F]ailed|Disable[R]ealtimeMonitoring|Add-MpPref[e]rence.*Exclu[s]ion' }
     @{ Id = 'script-proxy'; Points = 50; Reason = 'Uses a trusted Windows program to run remote or inline script.'; Pattern = 'ms[h]ta\S*\s+["'']?(?:https?|java[s]cript|vb[s]cript):|run[d]ll32\S*\s+["'']?java[s]cript:|reg[s]vr32.*(?:scr[o]bj|/i:https?)' }
+    @{ Id = 'headless'; Points = 25; Reason = 'Starts a program with no visible window through a Windows tool.'; Pattern = 'con[h]ost\S*\s+--head[l]ess|pcal[u]a\S*\s+-a\b|forf[i]les\S*\s.*/c\b' }
+    @{ Id = 'remote-installer'; Points = 45; Reason = 'Installs a package from the internet.'; Pattern = 'msi[e]xec\S*\s.*[/-](?:i|package)\s*["'']?https?:' }
     @{ Id = 'url'; Points = 15; Reason = 'Contains a web address.'; Pattern = 'https?://' }
 )
 
 $script:ProxyPrograms = '^(?i:powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|msbuild|installutil|regasm|regsvcs|msiexec|forfiles|wmic)(\.exe)?$'
+# Real products that attackers also install, because antivirus trusts them.
+$script:RemoteAccess = '(?i)\\(?:AnyDesk|ScreenConnect|TeamViewer|RustDesk|Atera|AteraAgent|Splashtop|NetSupport|RemoteUtilities|MeshAgent|LogMeIn|UltraViewer|SimpleHelp|Ammyy|Supremo|Zoho Assist|Tactical ?RMM|Level RMM)(?:[ ._\\(-]|$)'
 $script:ScriptExtension = '(?i)\.(ps1|psm1|bat|cmd|vbs|vbe|js|jse|wsf|wsh|hta|sct|py)$'
 $script:SystemNames = '^(?i:svchost|lsass|csrss|smss|wininit|winlogon|services|spoolsv|taskhostw|dwm|conhost|sihost|runtimebroker|searchindexer|ctfmon|dllhost|userinit|explorer)\.exe$'
 
@@ -102,6 +106,8 @@ function ConvertTo-PHFinding {
     }
     if ($target -match '(?i)\.(pdf|docx?|xlsx?|jpe?g|png|txt|zip)\.(exe|scr|com|bat|cmd|js|vbs)$') { & $add 40 'The file name pretends to be a document.' }
 
+    if ($target -match $script:RemoteAccess) { & $add 15 'This is a remote access tool. Someone else may be able to control this PC with it, so be sure you installed it.' }
+
     $scripted = $false
     foreach ($rule in $script:TextRules) {
         if ([regex]::IsMatch($text, $rule.Pattern, 'IgnoreCase,Singleline')) {
@@ -132,7 +138,24 @@ function ConvertTo-PHFinding {
         Command = Limit-PHText $Entry.Command; Decoded = Limit-PHText $decoded; Target = Limit-PHText $target 1000; FileState = $resolved.State
         Signature = $fileInfo.Signature; Publisher = $publisher; Company = $fileInfo.Company; Description = $fileInfo.Description
         Sha256 = $fileInfo.Sha256; Created = $fileInfo.Created; Modified = $fileInfo.Modified; Size = $fileInfo.Size
-        Note = Limit-PHText $Entry.Note 1000; Check = $category.Check
-        Reasons = @($reasons | Sort-Object Points -Descending); Change = ''
+        Note = Limit-PHText $Entry.Note 1000; Check = $category.Check; Off = $category.Off
+        Reasons = @($reasons | Sort-Object Points -Descending); Change = ''; Related = @()
+    }
+}
+
+function Set-PHRelated {
+    # Malware often starts itself from more than one place. Removing only one of them does not remove it.
+    param([object[]]$Findings)
+    $groups = @{}
+    foreach ($finding in $Findings) {
+        if (-not $finding.Target -or $finding.FileState -notin @('Present', 'Missing') -or $finding.Publisher -match '^Microsoft' -or (Get-PHLeaf $finding.Target) -match $script:ProxyPrograms) { continue }
+        $key = $finding.Target.ToLowerInvariant()
+        if ($finding.Sha256) { $key = $finding.Sha256 }
+        if (-not $groups.ContainsKey($key)) { $groups[$key] = New-Object System.Collections.ArrayList }
+        [void]$groups[$key].Add($finding)
+    }
+    foreach ($group in $groups.Values) {
+        if ($group.Count -lt 2) { continue }
+        foreach ($finding in $group) { $finding.Related = @($group | Where-Object { $_.Id -ne $finding.Id } | Select-Object -First 10 | ForEach-Object { "$($_.Category): $($_.Name)" }) }
     }
 }

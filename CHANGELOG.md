@@ -6,6 +6,14 @@
 - The logo is in the report's title bar and the README
 - A cleaner report: level counts at the top that also work as filters, the score beside every entry, and what to check next to the reasons
 - A clearer README, with a dark picture for dark mode
+- 15 more kinds of autostart entry, 39 in total: sign-in and password DLLs, Office add-ins and startup files, browser extensions added from outside, file type hijacks, Group Policy scripts, .NET hooks, AMSI providers, crash debuggers, compatibility fixes, print processors, Remote Desktop programs, system DLL hooks, Windows maintenance commands, services started by an event, and the Modify button of installed programs
+- Also reads the old Load and Run values, policy shells, mpnotify and the boot verification program
+- A **Turn it off** tab with safe steps for every kind of entry
+- Warns when the same file starts from more than one place
+- **Copy Sigma rule** for flagged entries, and 11 ready-made Sigma rules in the sigma folder
+- Points out remote access tools, hidden-window tricks and installers that run from the internet
+- **Hide Microsoft-signed** in the report
+- Comparing with an older scan marks new kinds of entry as "Not checked before" instead of "New"
 
 ## 0.1.1 (2026-12-28)
 

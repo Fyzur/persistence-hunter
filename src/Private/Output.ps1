@@ -25,10 +25,17 @@ function Compare-PHBaseline {
     # Marks findings New, Changed or Same against an earlier JSON report. Returns the entries that disappeared.
     param([object[]]$Findings, [string]$Path)
     $old = Read-PHReport $Path
+    $covered = $script:FirstCategories
+    if (@($old.Head.PSObject.Properties | ForEach-Object { $_.Name }) -contains 'Checks') { $covered = @($old.Head.Checks) }
     $before = @{}
     foreach ($item in @($old.Findings)) { if ($null -ne $item) { $before[[string]$item.Id] = $item } }
     foreach ($finding in $Findings) {
-        if (-not $before.ContainsKey($finding.Id)) { $finding.Change = 'New'; continue }
+        if (-not $before.ContainsKey($finding.Id)) {
+            # Something the older version never looked for is not proof that it is new.
+            $finding.Change = 'New'
+            if ($finding.CategoryId -notin $covered) { $finding.Change = 'Not checked before' }
+            continue
+        }
         $previous = $before[$finding.Id]
         $finding.Change = 'Same'
         if ([string]$previous.Command -ne $finding.Command -or ($previous.Sha256 -and $finding.Sha256 -and [string]$previous.Sha256 -ne $finding.Sha256)) { $finding.Change = 'Changed' }

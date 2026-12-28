@@ -1,0 +1,26 @@
+title: Installed Program Modify Command Points to a User Folder
+id: aece2509-13be-5d96-8a9d-9b0e80c2e598
+status: experimental
+description: The command behind the Modify button in the installed programs list was set to a file in a user or temporary folder.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1546
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains: '\CurrentVersion\Uninstall\'
+        TargetObject|endswith: '\ModifyPath'
+        Details|contains:
+            - '\AppData\'
+            - '\Temp\'
+            - '\Users\Public\'
+    condition: selection
+falsepositives:
+    - Programs that install for one user only
+level: medium

@@ -1,0 +1,22 @@
+title: Network Provider Changed
+id: 735c63e0-7018-56ff-ae70-489ab22930bf
+status: experimental
+description: A network provider DLL was set. These receive the password in plain text at sign-in.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1556.008
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains: '\Services\'
+        TargetObject|endswith: '\NetworkProvider\ProviderPath'
+    condition: selection
+falsepositives:
+    - VPN, file sharing and virtual machine software being installed
+level: medium

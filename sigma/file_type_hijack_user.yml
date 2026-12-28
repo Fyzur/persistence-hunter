@@ -1,0 +1,28 @@
+title: File Type Hijacked for One User
+id: f3874ceb-f0e0-5cdb-9a89-c140dbec99f4
+status: experimental
+description: A per-user command replaced what happens when a program, script or console file is opened.
+references:
+    - https://github.com/Fyzur/persistence-hunter
+author: Fyzur Rahman
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1546.001
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|contains:
+            - '\exefile\shell\open\command'
+            - '\comfile\shell\open\command'
+            - '\batfile\shell\open\command'
+            - '\cmdfile\shell\open\command'
+            - '\mscfile\shell\open\command'
+            - '\ms-settings\shell\open\command'
+        TargetObject|startswith: 'HKU\'
+    condition: selection
+falsepositives:
+    - Rare. Some file managers set these
+level: high

@@ -14,25 +14,40 @@
 | Driver | [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Windows starts |
 | LSA package | [T1547.005](https://attack.mitre.org/techniques/T1547/005/) | Windows starts |
 | Print monitor | [T1547.010](https://attack.mitre.org/techniques/T1547/010/) | Windows starts |
+| Print processor | [T1547.012](https://attack.mitre.org/techniques/T1547/012/) | Windows starts |
 | Service | [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Windows starts |
+| System DLL hook | [T1574](https://attack.mitre.org/techniques/T1574/) | Windows starts |
 | Time provider | [T1547.003](https://attack.mitre.org/techniques/T1547/003/) | Windows starts |
 | Active Setup | [T1547.014](https://attack.mitre.org/techniques/T1547/014/) | You sign in |
+| Group Policy script | [T1037](https://attack.mitre.org/techniques/T1037/) | You sign in |
 | Logon script | [T1037.001](https://attack.mitre.org/techniques/T1037/001/) | You sign in |
+| Remote Desktop program | [T1547](https://attack.mitre.org/techniques/T1547/) | You sign in |
 | Run key | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | You sign in |
+| Sign-in component | [T1556](https://attack.mitre.org/techniques/T1556/) | You sign in |
 | Startup folder | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | You sign in |
 | Winlogon | [T1547.004](https://attack.mitre.org/techniques/T1547/004/) | You sign in |
 | BITS job | [T1197](https://attack.mitre.org/techniques/T1197/) | Schedule or event |
+| Crash debugger | [T1546](https://attack.mitre.org/techniques/T1546/) | Schedule or event |
 | Scheduled task | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | Schedule or event |
 | Screensaver | [T1546.002](https://attack.mitre.org/techniques/T1546/002/) | Schedule or event |
 | Service recovery command | [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Schedule or event |
+| Service started by an event | [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Schedule or event |
 | WMI subscription | [T1546.003](https://attack.mitre.org/techniques/T1546/003/) | Schedule or event |
+| Windows maintenance command | [T1546](https://attack.mitre.org/techniques/T1546/) | Schedule or event |
+| .NET hook | [T1574.012](https://attack.mitre.org/techniques/T1574/012/) | Another app opens |
+| AMSI provider | [T1546](https://attack.mitre.org/techniques/T1546/) | Another app opens |
 | Accessibility tool | [T1546.008](https://attack.mitre.org/techniques/T1546/008/) | Another app opens |
 | AppCert DLL | [T1546.009](https://attack.mitre.org/techniques/T1546/009/) | Another app opens |
 | AppInit DLL | [T1546.010](https://attack.mitre.org/techniques/T1546/010/) | Another app opens |
+| Browser extension | [T1176.001](https://attack.mitre.org/techniques/T1176/001/) | Another app opens |
 | COM override | [T1546.015](https://attack.mitre.org/techniques/T1546/015/) | Another app opens |
 | Command Prompt AutoRun | [T1546](https://attack.mitre.org/techniques/T1546/) | Another app opens |
+| Compatibility fix | [T1546.011](https://attack.mitre.org/techniques/T1546/011/) | Another app opens |
+| File type hijack | [T1546.001](https://attack.mitre.org/techniques/T1546/001/) | Another app opens |
 | Image File Execution Options | [T1546.012](https://attack.mitre.org/techniques/T1546/012/) | Another app opens |
+| Modify button | [T1546](https://attack.mitre.org/techniques/T1546/) | Another app opens |
 | Netsh helper DLL | [T1546.007](https://attack.mitre.org/techniques/T1546/007/) | Another app opens |
+| Office add-in | [T1137](https://attack.mitre.org/techniques/T1137/) | Another app opens |
 | PowerShell profile | [T1546.013](https://attack.mitre.org/techniques/T1546/013/) | Another app opens |
 
 ## Main scoring rules

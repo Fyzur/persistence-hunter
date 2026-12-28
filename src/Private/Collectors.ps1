@@ -156,16 +156,18 @@ function Get-PHService {
         if ($values.ContainsKey('FailureCommand') -and [string]$values['FailureCommand']) {
             New-PHEntry -Category ServiceRecovery -Name $name -Location $location -Command ([string]$values['FailureCommand']) -User 'SYSTEM' -Note $note -Unusual 'A command runs if this service fails.' -Weight 10
         }
-        if ($start -ne 2 -or -not $image) { continue }
+        $kind = 'Service'
+        if ($start -eq 3 -and $image -and @(Get-PHRegistrySubKey -Hive HKLM -Path "$root\$name\TriggerInfo").Count -gt 0) { $kind = 'TriggerService' }
+        elseif ($start -ne 2 -or -not $image) { continue }
         $account = 'SYSTEM'
         if ($values.ContainsKey('ObjectName') -and [string]$values['ObjectName']) { $account = [string]$values['ObjectName'] }
         if ($image -match '(?i)\\svchost\.exe') {
             # svchost only hosts the service. The DLL is what matters.
             $library = [string](Get-PHRegistryData -Hive HKLM -Path "$root\$name\Parameters" -Name 'ServiceDll')
             if (-not $library -and $values.ContainsKey('ServiceDll')) { $library = [string]$values['ServiceDll'] }
-            if ($library) { New-PHEntry -Category Service -Name $name -Location $location -Command $library -User $account -Note "$note Hosted by: $image".Trim() -Dll; continue }
+            if ($library) { New-PHEntry -Category $kind -Name $name -Location $location -Command $library -User $account -Note "$note Hosted by: $image".Trim() -Dll; continue }
         }
-        New-PHEntry -Category Service -Name $name -Location $location -Command $image -User $account -Note $note
+        New-PHEntry -Category $kind -Name $name -Location $location -Command $image -User $account -Note $note
     }
 }
 
@@ -395,4 +397,19 @@ $script:Collectors = @(
     @{ Title = 'Program launch hijacks'; Function = 'Get-PHAppHijack' }
     @{ Title = 'Per-user COM overrides'; Function = 'Get-PHComOverride' }
     @{ Title = 'PowerShell profiles'; Function = 'Get-PHPowerShellProfile' }
+    @{ Title = 'Old and hidden start values'; Function = 'Get-PHOldStartValue' }
+    @{ Title = 'Sign-in and password DLLs'; Function = 'Get-PHSignInDll' }
+    @{ Title = 'AMSI providers'; Function = 'Get-PHAmsiProvider' }
+    @{ Title = 'Crash and hang debuggers'; Function = 'Get-PHCrashHandler' }
+    @{ Title = '.NET hooks'; Function = 'Get-PHDotNetHook' }
+    @{ Title = 'System DLL hooks'; Function = 'Get-PHDllHook' }
+    @{ Title = 'Print processors'; Function = 'Get-PHPrintProcessor' }
+    @{ Title = 'Group Policy scripts'; Function = 'Get-PHPolicyScript' }
+    @{ Title = 'Office add-ins and startup files'; Function = 'Get-PHOffice' }
+    @{ Title = 'Browser extensions added from outside'; Function = 'Get-PHBrowserExtension' }
+    @{ Title = 'File type hijacks'; Function = 'Get-PHFileTypeHijack' }
+    @{ Title = 'Windows maintenance commands'; Function = 'Get-PHWindowsTool' }
+    @{ Title = 'Remote Desktop programs'; Function = 'Get-PHRemoteDesktopProgram' }
+    @{ Title = 'Compatibility fixes'; Function = 'Get-PHAppShim' }
+    @{ Title = 'Installed programs: Modify buttons'; Function = 'Get-PHModifyButton' }
 )
