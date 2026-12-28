@@ -11,6 +11,7 @@
 - Checks drivers against more than 2,200 known bad ones from LOLDrivers, without going online
 - A **trusted list**. Entries you have checked stay out of the way, and come back if the command or file changes
 - **Print summary**, a short page for a ticket or a file
+- An **Ask AI** tab with a ready-made prompt, with personal names taken out
 - A **Turn it off** tab with safe steps for every kind of entry
 - Warns when the same file starts from more than one place
 - **Copy Sigma rule** for flagged entries, and 11 ready-made Sigma rules in the sigma folder

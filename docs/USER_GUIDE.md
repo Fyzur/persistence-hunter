@@ -17,6 +17,7 @@ Want to look around first? `.\PersistenceHunter.ps1 -Demo` makes a report from m
   - **Why** lists each warning sign and its points, and what to check next.
   - **Command** shows exactly what runs, with hidden PowerShell decoded.
   - **File** shows the signature, dates, hash and ATT&CK technique.
+  - **Ask AI** has a ready-made prompt to copy into the AI you use. It takes out your user name, account id and PC name. Read it before you send it, and check the answer before you change anything. The tool itself never contacts an AI.
   - **Turn it off** gives safe steps for that kind of entry. The tool never changes anything itself.
 - **Status bar:** click the areas link to see whether any place could not be read.
 

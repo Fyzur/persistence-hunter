@@ -42,6 +42,7 @@ It is for people who want to know what runs on their own PC, analysts taking a f
 | **Knows bad drivers** | Checks drivers against more than 2,200 from the public [LOLDrivers](https://www.loldrivers.io/) list, without going online. |
 | **Remembers what you trust** | Entries you have checked stay out of the way, and come back if the command or file changes. |
 | **Shows how to turn it off** | Safe steps for every kind of entry. You do them by hand; the tool never does. |
+| **Ready for your AI** | Copy a safe, ready-made prompt for one entry or all of them, with your name and PC name taken out. The tool itself never contacts an AI. |
 | **Connects the dots** | Tells you when the same file starts from more than one place, so you do not remove only half of it. |
 | **Writes Sigma rules** | Copy a rule from any flagged entry to look for it on other PCs, or use the [ready-made ones](sigma/README.md). |
 | **Finds hidden tasks** | Spots scheduled tasks hidden from Task Scheduler, a trick used by the Tarrask malware. |
