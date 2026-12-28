@@ -40,9 +40,11 @@ You need Windows 10, Windows 11, or Windows Server 2016 or later.
 
 **The easy way**
 
-1. On this page, click the green **Code** button, then **Download ZIP**.
+1. Open the [Releases page](https://github.com/Fyzur/persistence-hunter/releases) and click the `PersistenceHunter` ZIP under the newest version.
 2. Right-click the ZIP and choose **Properties**. If there is an **Unblock** box, tick it and click **OK**.
 3. Right-click the ZIP again and choose **Extract All**.
+
+Each release also has a `SHA256SUMS.txt` file and a short command, so you can confirm your download was not changed.
 
 **With Git**
 
