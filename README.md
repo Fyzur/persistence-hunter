@@ -92,6 +92,12 @@ The **[user guide](docs/USER_GUIDE.md)** has more examples, explains the report,
 
 The full list with ATT&CK technique numbers is in [How it works](docs/HOW_IT_WORKS.md).
 
+## Tested on real Windows
+
+Every change runs 158 tests on a real Windows machine, with both Windows PowerShell 5.1 and PowerShell 7. That includes a full scan, and planting two harmless autostart entries to check that both are rated High.
+
+On GitHub's clean Windows machine, the first release checked 501 entries and rated 0 High, 3 Review, 9 Low and 489 OK.
+
 ## Is it safe to run?
 
 - **Read-only.** It changes no settings and runs nothing it finds. All it creates is its own report folder and files.
