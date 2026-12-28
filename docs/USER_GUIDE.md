@@ -92,6 +92,7 @@ New and changed entries are marked, and you can filter to just those. The status
 | `-OutputFolder` | Where reports are saved |
 | `-Format` | `Html`, `Json`, `Csv`, `Ndjson`. Html and Json by default |
 | `-Baseline` | An earlier JSON report to compare with |
+| `-TrustedList` | A trusted list kept somewhere else |
 | `-Demo` | Uses made-up data and scans nothing |
 | `-NoOpen` | Does not open the report |
 | `-PassThru` | Returns the findings to PowerShell |
