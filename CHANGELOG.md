@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A logo: a pointer, the hunting dog that shows where something is and never touches it
+- The logo is in the report's title bar and the README
+
 ## 0.1.1 (2026-12-28)
 
 An easier and safer download. The scanner itself works the same as 0.1.0.

@@ -1,4 +1,9 @@
-# Persistence Hunter
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+    <img src="docs/logo/logo.svg" alt="Persistence Hunter" height="128">
+  </picture>
+</h1>
 
 **See everything that starts by itself on a Windows PC, which parts look suspicious, and why.**
 
@@ -128,5 +133,7 @@ The code is maintained only by the author, and pull requests are not accepted. S
 ## Author and license
 
 Created and maintained by **Fyzur Rahman** ([@Fyzur](https://github.com/Fyzur)).
+
+The logo is a pointer, a hunting dog that shows where something is and never touches it. This tool works the same way.
 
 Released under the [MIT License](LICENSE). You can use, change and share it, as long as you keep the copyright notice.

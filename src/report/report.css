@@ -31,6 +31,7 @@ h1,h2,h3,p{margin:0}
 
 .window{height:100%;min-height:640px;max-width:1500px;margin:0 auto;padding:4px;display:flex;flex-direction:column}
 .titlebar{background:var(--title);color:var(--on-title);display:flex;align-items:center;gap:8px;padding:5px 8px;font-weight:700}
+.titlebar .logo{flex:none;margin:-3px 0 -5px;align-self:flex-end}
 .titlebar h2{font-size:14px}
 .titlebar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .summary{padding:14px 12px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
