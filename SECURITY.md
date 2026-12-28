@@ -1,6 +1,6 @@
 # Security
 
-Please report problems privately, using **Security > Report a vulnerability** on this repository. Do not open a public issue.
+Please report problems privately: [**report a vulnerability**](https://github.com/Fyzur/persistence-hunter/security/advisories/new). Do not open a public issue.
 
 Useful things to report:
 
@@ -8,6 +8,4 @@ Useful things to report:
 - data on a scanned PC that can run code in the report, or break out of the CSV or JSON
 - a way to hide an entry from a place the tool says it checks
 
-A missed detection in a place it does not claim to check is a normal feature request.
-
-Maintainers: turn on private vulnerability reporting in Settings before publishing.
+A missed detection in a place it does not claim to check can go in a normal [issue](https://github.com/Fyzur/persistence-hunter/issues/new/choose).

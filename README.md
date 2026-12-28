@@ -115,9 +115,13 @@ The launcher uses `-ExecutionPolicy Bypass` for its own window only, because Win
 - Malware with kernel access can lie to any tool on the same PC. In a serious incident, examine the disk from another machine.
 - A signed file is not always harmless, and a clean report does not prove a PC is clean.
 
-## Contributing
+## Found a problem or have an idea?
 
-New checks, better rules and false alarm reports are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+**[Open a report](https://github.com/Fyzur/persistence-hunter/issues/new/choose)** and choose the type that fits. You need a free GitHub account. Issues are public, so remove personal details first.
+
+For a security problem in the tool itself, follow [SECURITY.md](SECURITY.md) so it stays private.
+
+The code is maintained only by the author, and pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Author and license
 

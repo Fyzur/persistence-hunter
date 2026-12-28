@@ -2,7 +2,7 @@
 
 Be kind, be patient with beginners, and keep criticism about the work, not the person.
 
-Harassment, insults, discrimination, sexual content and sharing someone's private information are not welcome in issues, pull requests or anywhere else in this project.
+Harassment, insults, discrimination, sexual content and sharing someone's private information are not welcome in issues or anywhere else in this project.
 
 This is a defensive security project. Do not use it to ask for help attacking or spying on systems you do not own.
 

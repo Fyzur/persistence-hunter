@@ -62,3 +62,12 @@ All rules are in [`Scoring.ps1`](../src/Private/Scoring.ps1) and [`Collectors.ps
 - Scoring, command parsing and hostile input have their own tests.
 - Safety tests read the source and reject anything that could write, run or connect.
 - GitHub runs a real scan on Windows with both Windows PowerShell 5.1 and PowerShell 7, and checks that two harmless planted entries are caught.
+
+To run the tests yourself:
+
+```powershell
+Install-Module Pester -MinimumVersion 5.6.1 -Scope CurrentUser
+Invoke-Pester ./tests
+```
+
+This does a read-only scan. The test that plants entries stays off unless you set `PH_ALLOW_PLANT=1`.

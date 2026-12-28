@@ -83,10 +83,10 @@ New and changed entries are marked, and you can filter to just those. The status
 | Problem | Fix |
 | --- | --- |
 | "Windows protected your PC" | Delete the extracted folder, tick **Unblock** in the ZIP's Properties, and extract again |
-| Antivirus flags it | Check which file and rule it names. Compare the file with this repository, then decide. Please open an issue with the detection name |
+| Antivirus flags it | Check which file and rule it names. Compare the file with this repository, then decide. Please [report it](https://github.com/Fyzur/persistence-hunter/issues/new/choose) with the detection name |
 | "Running scripts is disabled" | Use the `.cmd` file, or the command shown above |
 | Some areas were not fully read | Run it as administrator. A few keys stay locked even then, and the report names them |
-| A program I trust is flagged | Mark it as reviewed. If the rule looks wrong, open a false alarm issue |
+| A program I trust is flagged | Mark it as reviewed. If the rule looks wrong, [report it](https://github.com/Fyzur/persistence-hunter/issues/new/choose) |
 
 ## Privacy
 
