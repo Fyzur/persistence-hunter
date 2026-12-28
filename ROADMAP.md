@@ -6,9 +6,9 @@ Everything here must keep the ground rules: read-only, no network code, nothing 
 
 ## Next: 0.2, less noise
 
-- [ ] **Trusted list.** Save entries you have checked so later scans keep them out of the way. If the file or command changes, the entry comes back.
+- [x] **Trusted list.** Save entries you have checked so later scans keep them out of the way. If the file or command changes, the entry comes back.
 - [x] **"How to turn this off safely" for each type.** Written steps only. The tool still changes nothing.
-- [ ] **One-page summary to print or attach to a ticket.** Counts, the flagged entries and the reasons.
+- [x] **One-page summary to print or attach to a ticket.** Counts, the flagged entries and the reasons.
 
 ## Then: 0.3, more places
 
@@ -22,7 +22,7 @@ Everything here must keep the ground rules: read-only, no network code, nothing 
 ## Later: 0.4, for security teams
 
 - [x] **Sigma rules.** Ready-made ones, and one made from any finding
-- [ ] **Known bad drivers.** Match drivers against the public LOLDrivers list, kept inside the tool so nothing is downloaded
+- [x] **Known bad drivers.** Match drivers against the public LOLDrivers list, kept inside the tool so nothing is downloaded
 - [ ] **Offline scans.** Read the disk of a PC that is switched off
 - [ ] **Wazuh kit.** Ready-made rules and setup steps for the NDJSON output
 - [ ] **Compare several PCs** and show what only one of them has

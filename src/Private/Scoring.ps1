@@ -78,7 +78,7 @@ function ConvertTo-PHFinding {
         'Denied' { & $add 10 'Windows would not let the scan read this file. Run as administrator to check it.' }
     }
     # These file types cannot carry a signature, so a missing one says nothing.
-    $unsignable = $target -match '(?i)\.(sdb|xlsb|xlsx|xlsm|xlam|dotx?|dotm|docx?|docm)$'
+    $unsignable = $Entry.Category -eq 'RemoteKey' -or $target -match '(?i)\.(sdb|xlsb|xlsx|xlsm|xlam|dotx?|dotm|docx?|docm)$'
     if ($null -ne $fact -and -not $unsignable) {
         switch ($fact.Signature) {
             'HashMismatch' { & $add 60 'The file was changed after it was signed.' }
@@ -108,6 +108,11 @@ function ConvertTo-PHFinding {
     }
     if ($target -match '(?i)\.(pdf|docx?|xlsx?|jpe?g|png|txt|zip)\.(exe|scr|com|bat|cmd|js|vbs)$') { & $add 40 'The file name pretends to be a document.' }
 
+    if ($null -ne $fact -and $target -match '(?i)\.sys$') {
+        $known = Get-PHDriverVerdict $fact.Sha256
+        if ($known.StartsWith('malicious')) { & $add 90 'This exact driver is on a public list of malicious drivers (loldrivers.io).' }
+        elseif ($known) { & $add 35 'This exact driver has a known hole that attackers use to take over Windows (loldrivers.io). Update or remove the program it came with.' }
+    }
     if ($target -match $script:RemoteAccess) { & $add 15 'This is a remote access tool. Someone else may be able to control this PC with it, so be sure you installed it.' }
 
     $scripted = $false
@@ -141,7 +146,7 @@ function ConvertTo-PHFinding {
         Signature = $fileInfo.Signature; Publisher = $publisher; Company = $fileInfo.Company; Description = $fileInfo.Description
         Sha256 = $fileInfo.Sha256; Created = $fileInfo.Created; Modified = $fileInfo.Modified; Size = $fileInfo.Size
         Note = Limit-PHText $Entry.Note 1000; Check = $category.Check; Off = $category.Off
-        Reasons = @($reasons | Sort-Object Points -Descending); Change = ''; Related = @()
+        Reasons = @($reasons | Sort-Object Points -Descending); Change = ''; Related = @(); Trusted = $false
     }
 }
 

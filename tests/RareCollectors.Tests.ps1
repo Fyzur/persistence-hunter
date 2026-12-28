@@ -63,6 +63,15 @@ InModuleScope PersistenceHunter {
                 "$ccs\Services\Trig"                                           = @{ Type = 32; Start = 3; ImagePath = 'C:\trig.exe' }
                 "$ccs\Services\Trig\TriggerInfo\0"                             = @{ Type = 1 }
                 "$ccs\Services\Manual"                                         = @{ Type = 32; Start = 3; ImagePath = 'C:\manual.exe' }
+                "HKLM\SOFTWARE\Classes\Directory\shellex\ContextMenuHandlers\Zip" = @{ '' = '{Z}' }
+                "HKLM\SOFTWARE\Classes\CLSID\{Z}\$dll"                         = @{ '' = 'C:\z.dll' }
+                'HKLM\SOFTWARE\Microsoft\Cryptography\Providers\Trust\FinalPolicy\{1}' = @{ '$DLL' = 'WINTRUST.DLL' }
+                'HKLM\SOFTWARE\Microsoft\Cryptography\Providers\Trust\FinalPolicy\{2}' = @{ '$DLL' = 'C:\bad\sip.dll' }
+                "HKLM\$nt\Winlogon\SpecialAccounts\UserList"                  = @{ ghost = 0; normal = 1 }
+                "HKLM\$nt\MiniDumpAuxiliaryDlls"                               = @{ 'C:\bad\mini.dll' = 'x' }
+                "HKLM\$cv\Explorer\VolumeCaches\Old Files"                    = @{ '' = '{Z}' }
+                "$ccs\Services\BadDrv"                                        = @{ Type = 1; Start = 3; ImagePath = 'C:\d\bad.sys' }
+                "$ccs\Services\GoodDrv"                                       = @{ Type = 1; Start = 3; ImagePath = 'C:\d\good.sys' }
                 "HKU\$sid\Marker"                                              = @{ a = 1 }
             }
             Mock Get-PHRegistryValue {
@@ -103,6 +112,7 @@ InModuleScope PersistenceHunter {
             @($found | Where-Object Unusual | ForEach-Object Command | Sort-Object) -join ',' | Should -Be 'C:\bad\dns.dll,C:\bad\nl.dll'
             $found.Command | Should -Contain 'rasadhlp.dll'
             $found.Command | Should -Contain 'gp.dll'
+            $found.Command | Should -Contain 'C:\bad\mini.dll'
         }
         It 'uses the folder where print processors live' { @(Get-PHPrintProcessor).Command | Should -Be 'C:\Windows\System32\spool\prtprocs\x64\winprint.dll' }
         It 'finds Group Policy scripts with their folder' { @(Get-PHPolicyScript).Command | Should -Be '"C:\GP\Machine\Scripts\Startup\go.ps1" -x' }
@@ -124,7 +134,7 @@ InModuleScope PersistenceHunter {
         It 'lists only file types that were changed' {
             @(Get-PHFileTypeHijack | ForEach-Object Name | Sort-Object) -join ',' | Should -Be 'exefile,mscfile for one user'
         }
-        It 'reads Windows maintenance commands' { @(Get-PHWindowsTool | ForEach-Object Name | Sort-Object) -join ',' | Should -Be 'CleanupPath,Telemetry: T' }
+        It 'reads Windows maintenance commands' { @(Get-PHWindowsTool | ForEach-Object Name | Sort-Object) -join ',' | Should -Be 'CleanupPath,Disk cleanup: Old Files,Telemetry: T' }
         It 'accepts rdpclip and flags anything beside it' {
             @(Get-PHRemoteDesktopProgram | Where-Object Unusual).Command | Should -Be 'C:\bad\r.exe'
         }
@@ -134,6 +144,50 @@ InModuleScope PersistenceHunter {
             $found = @(Get-PHService)
             ($found | Where-Object Name -EQ 'Trig').Category | Should -Be 'TriggerService'
             $found.Name | Should -Not -Contain 'Manual'
+        }
+        It 'finds right-click add-ons and flags an unusual signature check' {
+            $found = @(Get-PHShellAddOn)
+            ($found | Where-Object Category -EQ 'ShellAddOn').Command | Should -Be 'C:\z.dll'
+            @($found | Where-Object Unusual).Command | Should -Be 'C:\bad\sip.dll'
+        }
+        It 'flags a planted DLL unless Microsoft signed it' {
+            Mock Get-PHFileState { 'Present' } -ParameterFilter { $Path -like '*\wlbsctrl.dll' -or $Path -like '*\ualapi.dll' }
+            Mock Get-PHCachedFact { [pscustomobject]@{ Signature = 'Valid'; Signer = 'CN=x, O=Microsoft Corporation, C=US' } } -ParameterFilter { $Path -like '*\ualapi.dll' }
+            Mock Get-PHCachedFact { [pscustomobject]@{ Signature = 'NotSigned'; Signer = '' } } -ParameterFilter { $Path -like '*\wlbsctrl.dll' }
+            @(Get-PHPlantedDll | ForEach-Object Name) -join ',' | Should -Be 'wlbsctrl.dll'
+        }
+        It 'lists only shortcuts that do something extra' {
+            Mock Get-PHFolderFile { if ($Path -like 'C:\Users\sam\Desktop') { 'normal', 'chrome', 'word', 'site' | ForEach-Object { "$Path\$_.lnk" } } }
+            Mock Get-PHShortcut {
+                if ($Path -like '*chrome*') { [pscustomobject]@{ Target = 'C:\Program Files\Google\Chrome\Application\chrome.exe'; Arguments = '--load-extension=C:\bad' } }
+                elseif ($Path -like '*word*') { [pscustomobject]@{ Target = 'C:\Windows\System32\cmd.exe'; Arguments = '/c C:\bad\x.bat' } }
+                else { [pscustomobject]@{ Target = 'C:\Program Files\App\app.exe'; Arguments = '-open' } }
+            }
+            $found = @(Get-PHShortcutHijack)
+            @($found | ForEach-Object Name | Sort-Object) -join ',' | Should -Be 'chrome.lnk,word.lnk'
+            ($found | Where-Object Name -EQ 'chrome.lnk').Weight | Should -Be 50
+        }
+        It 'finds SSH keys and hidden accounts, without copying the keys' {
+            Mock Get-PHFileState { 'Present' } -ParameterFilter { $Path -eq 'C:\Users\sam\.ssh\authorized_keys' }
+            Mock Get-PHScriptText { "# note`nssh-ed25519 SECRETKEYTEXT me`n`nssh-rsa OTHER you`n" }
+            $found = @(Get-PHWayBackIn)
+            ($found | Where-Object Category -EQ 'RemoteKey').Note | Should -Be 'Keys in the file: 2'
+            ($found | ConvertTo-Json -Depth 4) | Should -Not -Match 'SECRETKEYTEXT'
+            ($found | Where-Object Category -EQ 'HiddenAccount').Name | Should -Be 'ghost'
+        }
+        It 'finds a known bad driver that starts on demand' {
+            $script:bad = @([IO.File]::ReadAllLines((Join-Path $script:ModuleRoot 'data/drivers.txt')) | Where-Object { $_ -match '^[0-9a-f]{64} malicious ' })[0].Substring(0, 64)
+            Mock Get-PHFileState { 'Present' } -ParameterFilter { $Path -like 'C:\d\*' }
+            Mock Get-PHFileHashText { if ($Path -like '*bad.sys') { $script:bad.ToUpperInvariant() } else { '0' * 64 } }
+            $found = @(Get-PHKnownBadDriver)
+            @($found).Name | Should -Be 'BadDrv'
+            Mock Get-PHCachedFact { [pscustomobject]@{ Signature = 'Valid'; Signer = 'CN=x, O=x'; Sha256 = $script:bad.ToUpperInvariant(); Created = ''; Modified = ''; Company = ''; Description = ''; OriginalName = ''; Size = 1 } }
+            (ConvertTo-PHFinding $found[0]).Level | Should -Be 'High'
+        }
+        It 'has a well-formed driver list' {
+            $lines = @([IO.File]::ReadAllLines((Join-Path $script:ModuleRoot 'data/drivers.txt')) | Where-Object { $_ -notmatch '^#' })
+            $lines.Count | Should -BeGreaterThan 1000
+            @($lines | Where-Object { $_ -notmatch '^[0-9a-f]{64} (malicious|vulnerable) [A-Za-z0-9._-]+$' }).Count | Should -Be 0
         }
         It 'gives every category steps for turning it off' {
             foreach ($c in $script:Categories.Values) { $c.Off | Should -Not -BeNullOrEmpty }
@@ -168,6 +222,32 @@ InModuleScope PersistenceHunter {
             Compare-PHBaseline -Findings $findings -Path $file | Out-Null
             $findings[0].Change | Should -Be 'New'
             $findings[1].Change | Should -Be 'Not checked before'
+        }
+    }
+
+    Describe 'Trusted list' {
+        BeforeAll {
+            Mock Get-PHFileState { 'Missing' }
+            $script:list = Join-Path $TestDrive 'trusted.json'
+            $script:one = ConvertTo-PHFinding (New-PHEntry RunKey 'A' 'l' 'C:\a.exe')
+            function Save-List($Command, $Sha = '') { [IO.File]::WriteAllText($script:list, (@{ Tool = 'Persistence Hunter trusted list'; Entries = @(@{ Id = $script:one.Id; Name = 'A'; Category = 'Run key'; Command = $Command; Sha256 = $Sha; Added = '2026-12-28' }) } | ConvertTo-Json -Depth 4)) }
+        }
+        BeforeEach { $script:one.Trusted = $false }
+        It 'trusts an entry that is exactly the same and keeps its score' {
+            Save-List 'C:\a.exe'
+            @(Set-PHTrusted -Findings @($script:one) -List @(Read-PHTrustedList $script:list)).Count | Should -Be 0
+            $script:one.Trusted | Should -BeTrue
+            $script:one.Score | Should -BeGreaterThan 0
+        }
+        It 'stops trusting it when the <What> changes' -TestCases @(@{ What = 'command'; Command = 'C:\a.exe -evil'; Sha = '' }, @{ What = 'file'; Command = 'C:\a.exe'; Sha = 'FF' }) {
+            param($Command, $Sha)
+            Save-List $Command $Sha
+            @(Set-PHTrusted -Findings @($script:one) -List @(Read-PHTrustedList $script:list)).Count | Should -Be 1
+            $script:one.Trusted | Should -BeFalse
+        }
+        It 'refuses a file that is not a trusted list' {
+            [IO.File]::WriteAllText($script:list, '{"a":1}')
+            { Read-PHTrustedList $script:list } | Should -Throw
         }
     }
 }

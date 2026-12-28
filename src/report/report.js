@@ -11,12 +11,15 @@
     { id: 'App', title: 'When another app opens' }
   ];
   var all = list(data.Findings);
-  var state = { level: { High: true, Review: true, Low: false, OK: false }, stage: '', category: '', change: '', others: false, text: '', selected: '', sort: '', down: false, tab: 'why' };
+  var state = { level: { High: true, Review: true, Low: false, OK: false }, stage: '', category: '', change: '', others: false, trusted: false, text: '', selected: '', sort: '', down: false, tab: 'why' };
   var narrow = window.matchMedia('(max-width:820px)');
   var columns = [['Score', 'Level'], ['Name', 'Name'], ['Category', 'Type'], ['Target', 'Runs'], ['Publisher', 'Signed by']];
   var storeKey = 'persistence-hunter:' + data.Computer + ':' + data.Started;
-  var reviewed = {};
-  try { reviewed = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch (e) { reviewed = {}; }
+  // Trusted entries: the ones the scan already knew, plus any changes made on this page.
+  var trust = {}, unsaved = {};
+  all.forEach(function (f) { trust[f.Id] = f.Trusted === true; });
+  try { unsaved = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch (e) { unsaved = {}; }
+  Object.keys(unsaved).forEach(function (id) { if (Object.prototype.hasOwnProperty.call(trust, id)) { trust[id] = unsaved[id] === true; } });
 
   function list(value) { return Array.isArray(value) ? value : (value ? [value] : []); }
   function byId(id) { return document.getElementById(id); }
@@ -38,12 +41,13 @@
   }
   function tally(items) {
     var c = { High: 0, Review: 0, Low: 0, OK: 0 };
-    items.forEach(function (f) { c[f.Level]++; });
+    items.forEach(function (f) { if (!trust[f.Id]) { c[f.Level]++; } });
     return c;
   }
 
   function matches(f, skipLevel) {
-    if (!skipLevel && !state.level[f.Level]) { return false; }
+    if (trust[f.Id] && !state.trusted) { return false; }
+    if (!skipLevel && !trust[f.Id] && !state.level[f.Level]) { return false; }
     if (state.stage && f.Stage !== state.stage) { return false; }
     if (state.category && f.CategoryId !== state.category) { return false; }
     if (state.change && f.Change !== state.change) { return false; }
@@ -64,12 +68,53 @@
     return c.High ? 'High' : (c.Review ? 'Review' : '');
   }
 
-  function drawHeader() {
+  function drawVerdict() {
     var c = tally(all), title;
     if (c.High) { title = plural(c.High, 'entry', 'entries') + ' to look at first'; }
     else if (c.Review) { title = 'Nothing high, ' + c.Review + ' to review'; }
     else { title = 'Nothing stood out'; }
     byId('verdict').textContent = title;
+  }
+
+  // Trusted entries are left out of the counts, but never silently: malware could write itself onto the list.
+  function drawTrusted() {
+    var items = all.filter(function (f) { return trust[f.Id]; }), high = items.filter(function (f) { return f.Level === 'High'; }).length, changes = Object.keys(unsaved).length;
+    byId('trustedWrap').hidden = !items.length;
+    byId('trustedLabel').textContent = 'Show ' + items.length + ' trusted' + (high ? ' (' + high + ' rated High)' : '');
+    byId('saveTrusted').hidden = !changes;
+    byId('saveTrusted').textContent = 'Save trusted list';
+  }
+
+  function saveTrusted() {
+    var today = new Date().toISOString().slice(0, 10);
+    var entries = list(data.TrustedOther).concat(all.filter(function (f) { return trust[f.Id]; }).map(function (f) {
+      return { Id: f.Id, Name: f.Name, Category: f.Category, Command: f.Command, Sha256: f.Sha256, Added: today };
+    }));
+    var a = el('a'); a.download = 'trusted.json';
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ Tool: 'Persistence Hunter trusted list', Entries: entries }, null, 1)], { type: 'application/json' }));
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    byId('trustedHelp').showModal();
+  }
+
+  // One page for a ticket or a file: the counts and the entries that need attention.
+  function drawPaper() {
+    var box = clear(byId('paper')), c = tally(all), items = all.filter(function (f) { return !trust[f.Id] && (f.Level === 'High' || f.Level === 'Review'); }), most = 12;
+    var trusted = all.filter(function (f) { return trust[f.Id]; }).length;
+    add(box, el('h1', '', 'Persistence Hunter summary'), el('p', '', data.Computer + ', ' + date(data.Started) + (data.Administrator ? ', run as administrator' : ', without administrator rights') + (data.Demo ? ', demo data' : '')),
+      el('p', 'big', c.High + ' High, ' + c.Review + ' Review, ' + c.Low + ' Low, ' + c.OK + ' OK' + (trusted ? ', ' + trusted + ' trusted' : '')));
+    items.slice(0, most).forEach(function (f) {
+      var reasons = list(f.Reasons).map(function (r) { return r.Text; }).join(' ');
+      add(box, add(el('div', 'item'), el('h2', '', f.Level + ' ' + f.Score + ': ' + f.Name), el('p', '', f.Category + (f.User ? ', ' + f.User : '') + ', ATT&CK ' + f.Technique), el('p', 'mono', String(f.Target || f.Command).slice(0, 220)), el('p', '', reasons)));
+    });
+    if (items.length > most) { add(box, el('p', '', 'And ' + (items.length - most) + ' more in the full report.')); }
+    if (!items.length) { add(box, el('p', '', 'Nothing needs attention.')); }
+    var gaps = list(data.Coverage).filter(function (x) { return x.Status !== 'OK'; }).length;
+    add(box, el('p', 'foot', (gaps ? plural(gaps, 'area', 'areas') + ' could not be read completely. ' : '') + 'High means "look here first", not "this is malware". A clean report does not prove a PC is clean.'));
+  }
+
+  function drawHeader() {
+    drawVerdict();
     byId('meta').textContent = plural(all.length, 'autostart entry', 'autostart entries') + ' checked on ' + date(data.Started) + ' in ' + data.Seconds + ' seconds';
     byId('titletext').textContent = 'Persistence Hunter - ' + data.Computer;
     document.title = data.Computer + ' - Persistence Hunter';
@@ -110,6 +155,7 @@
 
   function drawLevels() {
     var c = tally(all.filter(function (f) { return matches(f, true); }));
+    drawTrusted();
     levels.forEach(function (name) { byId('level' + name).textContent = c[name]; });
   }
 
@@ -139,11 +185,12 @@
     byId('none').hidden = shown.length > 0;
     byId('count').textContent = 'Showing ' + shown.length + ' of ' + all.length;
     shown.forEach(function (f) {
-      var tr = el('tr', (f.Id === state.selected ? 'on ' : '') + (reviewed[f.Id] ? 'done' : ''));
+      var tr = el('tr', (f.Id === state.selected ? 'on ' : '') + (trust[f.Id] ? 'done' : ''));
       tr.dataset.id = f.Id;
       var b = el('button', '', f.Name || '(no name)'); b.type = 'button';
       if (f.Id === state.selected) { b.setAttribute('aria-current', 'true'); }
       if (f.Change === 'New' || f.Change === 'Changed') { add(b, el('em', '', ' (' + f.Change.toLowerCase() + ')')); }
+      if (trust[f.Id]) { add(b, el('em', '', ' (trusted)')); }
       var runs = el('td', '', f.Target || f.Command || 'No command'); runs.title = f.Target || f.Command;
       add(tr, add(el('td'), add(el('span'), icon(f.Level), el('em', '', f.Level), el('span', 'pts', f.Score))), add(el('td'), b), el('td', '', f.Category), runs, el('td', '', f.Signature === 'Valid' ? f.Publisher : (f.Signature === 'NotSigned' ? 'Not signed' : '')));
       add(box, tr);
@@ -294,11 +341,12 @@
     add(box, strip, sheet); show(state.tab, false);
 
     var acts = el('div', 'acts');
-    var mark = el('button', 'push', reviewed[f.Id] ? 'Mark as not reviewed' : 'Mark as reviewed'); mark.type = 'button';
+    var mark = el('button', 'push', trust[f.Id] ? 'Stop trusting' : 'Trust this entry'); mark.type = 'button';
     mark.addEventListener('click', function () {
-      if (reviewed[f.Id]) { delete reviewed[f.Id]; } else { reviewed[f.Id] = true; }
-      try { localStorage.setItem(storeKey, JSON.stringify(reviewed)); } catch (e) { /* kept for this visit only */ }
-      drawRows(); drawDetail(); document.querySelector('.acts button').focus();
+      trust[f.Id] = !trust[f.Id];
+      if (trust[f.Id] === (f.Trusted === true)) { delete unsaved[f.Id]; } else { unsaved[f.Id] = trust[f.Id]; }
+      try { localStorage.setItem(storeKey, JSON.stringify(unsaved)); } catch (e) { /* kept for this visit only */ }
+      drawVerdict(); draw(); drawDetail(); document.querySelector('.acts button').focus();
     });
     add(acts, mark, copyButton('Copy summary', summary(f)), f.Level === 'OK' ? null : copyButton('Copy Sigma rule', sigma(f)));
     if (/^[0-9A-Fa-f]{64}$/.test(f.Sha256) && !data.Demo) {
@@ -352,6 +400,10 @@
     option(ch, '', 'Any'); option(ch, 'New', 'New since baseline'); option(ch, 'Changed', 'Changed since baseline'); option(ch, 'Same', 'Unchanged'); option(ch, 'Not checked before', 'Not checked before');
     ch.addEventListener('change', function () { state.change = ch.value; draw(); });
   }
+  byId('showTrusted').addEventListener('change', function () { state.trusted = this.checked; draw(); });
+  byId('saveTrusted').addEventListener('click', saveTrusted);
+  byId('print').addEventListener('click', function () { window.print(); });
+  window.addEventListener('beforeprint', drawPaper);
   byId('others').addEventListener('change', function () { state.others = this.checked; draw(); });
   byId('search').addEventListener('input', function () { state.text = this.value.trim().toLowerCase(); draw(); });
   byId('rows').addEventListener('click', function (e) {

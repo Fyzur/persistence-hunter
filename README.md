@@ -38,7 +38,9 @@ It is for people who want to know what runs on their own PC, analysts taking a f
 | | |
 | --- | --- |
 | **Explains itself** | No mystery verdicts. Every point has a reason you can read. |
-| **Looks widely** | 39 kinds of autostart entry, from Run keys, services and scheduled tasks to password-stealing sign-in DLLs, Office tricks and browser extensions. |
+| **Looks widely** | 45 kinds of entry, from Run keys, services and scheduled tasks to password-stealing sign-in DLLs, Office tricks, tampered shortcuts and SSH keys. |
+| **Knows bad drivers** | Checks drivers against more than 2,200 from the public [LOLDrivers](https://www.loldrivers.io/) list, without going online. |
+| **Remembers what you trust** | Entries you have checked stay out of the way, and come back if the command or file changes. |
 | **Shows how to turn it off** | Safe steps for every kind of entry. You do them by hand; the tool never does. |
 | **Connects the dots** | Tells you when the same file starts from more than one place, so you do not remove only half of it. |
 | **Writes Sigma rules** | Copy a rule from any flagged entry to look for it on other PCs, or use the [ready-made ones](sigma/README.md). |
@@ -102,10 +104,10 @@ The **[user guide](docs/USER_GUIDE.md)** has more examples, explains the report,
 
 | When it runs | Places |
 | --- | --- |
-| Windows starts | Services, drivers, boot commands, LSA packages, print monitors and processors, time providers, system DLL hooks |
-| You sign in | Run keys, Startup folders, Winlogon, Active Setup, logon and Group Policy scripts, sign-in and password DLLs, Remote Desktop programs |
-| Schedule or event | Scheduled tasks (including hidden ones), WMI subscriptions, BITS jobs, service recovery commands, services started by an event, crash debuggers, Windows maintenance commands, screensavers |
-| Another app opens | Image File Execution Options, AppInit and AppCert DLLs, COM overrides, PowerShell profiles, Netsh helpers, accessibility tools, Command Prompt AutoRun, Office add-ins and startup files, .NET hooks, file type hijacks, compatibility fixes, AMSI providers, browser extensions added from outside, Modify buttons of installed programs |
+| Windows starts | Services, drivers, boot commands, LSA packages, print monitors and processors, time providers, system DLL hooks, planted system files |
+| You sign in | Run keys, Startup folders, Winlogon, Active Setup, logon and Group Policy scripts, sign-in and password DLLs, Remote Desktop programs, hidden accounts |
+| Schedule or event | Scheduled tasks (including hidden ones), WMI subscriptions, BITS jobs, service recovery commands, services started by an event, crash debuggers, Windows maintenance commands, screensavers, SSH access keys |
+| Another app opens | Image File Execution Options, AppInit and AppCert DLLs, COM overrides, PowerShell profiles, Netsh helpers, accessibility tools, Command Prompt AutoRun, Office add-ins and startup files, .NET hooks, file type hijacks, compatibility fixes, AMSI providers, browser extensions added from outside, Modify buttons of installed programs, tampered shortcuts, right-click menu add-ons, signature trust checks |
 
 The full list with ATT&CK technique numbers is in [How it works](docs/HOW_IT_WORKS.md).
 

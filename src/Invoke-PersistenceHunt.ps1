@@ -12,6 +12,9 @@ function Invoke-PersistenceHunt {
         Html, Json, Csv, or Ndjson (one JSON object per line, for a SIEM). Html and Json by default.
     .PARAMETER Baseline
         A JSON report from an earlier scan. New and changed entries are marked.
+    .PARAMETER TrustedList
+        A list of entries you have already checked, saved from the report. If you leave this out,
+        trusted.json in the output folder is used when it exists. Trusted entries are still in the report.
     .PARAMETER Demo
         Builds a report from made-up data instead of scanning.
     .PARAMETER NoOpen
@@ -28,6 +31,7 @@ function Invoke-PersistenceHunt {
         [string]$OutputFolder,
         [ValidateSet('Html', 'Json', 'Csv', 'Ndjson')][string[]]$Format = @('Html', 'Json'),
         [string]$Baseline,
+        [string]$TrustedList,
         [switch]$Demo,
         [switch]$NoOpen,
         [switch]$PassThru
@@ -37,6 +41,11 @@ function Invoke-PersistenceHunt {
     if (-not $OutputFolder) { $OutputFolder = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'PersistenceHunter' }
     $OutputFolder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputFolder)
     if ($Baseline) { $Baseline = (Resolve-Path -LiteralPath $Baseline -ErrorAction Stop).ProviderPath }
+
+    if ($TrustedList) { $TrustedList = (Resolve-Path -LiteralPath $TrustedList -ErrorAction Stop).ProviderPath }
+    elseif (-not $Demo -and (Get-PHFileState (Join-Path $OutputFolder 'trusted.json')) -eq 'Present') { $TrustedList = Join-Path $OutputFolder 'trusted.json' }
+    $trust = @()
+    if ($TrustedList) { $trust = @(Read-PHTrustedList $TrustedList); Write-Host "Using the trusted list $TrustedList" }
 
     $script:SignatureCache = @{}
     $started = [datetime]::UtcNow
@@ -86,13 +95,14 @@ function Invoke-PersistenceHunt {
     $findings = @($findings | Sort-Object @{ Expression = 'Score'; Descending = $true }, Category, Name)
     Resolve-PHDuplicateId $findings
     Set-PHRelated $findings
+    $unmatched = @(Set-PHTrusted -Findings $findings -List $trust)
     $removed = @()
     if ($Baseline) { $removed = @(Compare-PHBaseline -Findings $findings -Path $Baseline) }
 
     $report = [pscustomobject][ordered]@{
         Tool = 'Persistence Hunter'; Version = $script:ToolVersion; Computer = $computer; Administrator = $admin; Demo = [bool]$Demo
         Started = $started.ToString('o'); Seconds = [Math]::Round(([datetime]::UtcNow - $started).TotalSeconds, 1)
-        Checks = @($script:Categories.Keys | Sort-Object); Compared = [bool]$Baseline; Removed = @($removed); Coverage = @($coverage); Findings = @($findings)
+        Checks = @($script:Categories.Keys | Sort-Object); Compared = [bool]$Baseline; Removed = @($removed); TrustedList = $TrustedList; TrustedOther = @($unmatched); Coverage = @($coverage); Findings = @($findings)
     }
 
     [void][IO.Directory]::CreateDirectory($OutputFolder)
@@ -110,8 +120,10 @@ function Invoke-PersistenceHunt {
     }
 
     $count = @{ High = 0; Review = 0; Low = 0; OK = 0 }
-    foreach ($finding in $findings) { $count[$finding.Level]++ }
+    $hidden = @($findings | Where-Object { $_.Trusted }).Count
+    foreach ($finding in $findings) { if (-not $finding.Trusted) { $count[$finding.Level]++ } }
     Write-Host ("{0} autostart entries: {1} high, {2} to review, {3} low, {4} OK." -f $findings.Count, $count.High, $count.Review, $count.Low, $count.OK)
+    if ($hidden -gt 0) { Write-Host "$hidden more on your trusted list, not counted above." }
     $gaps = @($coverage | Where-Object { $_.Status -ne 'OK' })
     if ($gaps.Count -gt 0) { Write-Warning "$($gaps.Count) area(s) could not be fully read. The report lists them." }
     if (-not $Demo -and -not $admin) { Write-Warning 'Not running as administrator, so some areas may be hidden from the scan.' }

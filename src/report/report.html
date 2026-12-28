@@ -25,6 +25,9 @@
   <div class="toolbar">
     <label class="find"><span>Find</span><input id="search" type="search" autocomplete="off" aria-label="Find by name, path, publisher or hash"></label>
     <label class="tick"><input id="others" type="checkbox"><span>Hide Microsoft-signed</span></label>
+    <label class="tick" id="trustedWrap" hidden><input id="showTrusted" type="checkbox"><span id="trustedLabel"></span></label>
+    <button type="button" class="push" id="saveTrusted" hidden></button>
+    <button type="button" class="push" id="print">Print summary</button>
     <label class="pick phone"><span>Place</span><select id="place"></select></label>
     <label class="pick" id="changeWrap" hidden><span>Change</span><select id="change"></select></label>
   </div>
@@ -50,6 +53,12 @@
     <span>Created by Fyzur Rahman</span>
   </footer>
 </div>
+<section id="paper" class="paper"></section>
+<dialog id="trustedHelp" aria-labelledby="trustedTitle">
+  <div class="titlebar"><h2 id="trustedTitle">Trusted list saved</h2></div>
+  <div class="words"><p>Your browser saved a file called <b>trusted.json</b>, usually in Downloads.</p><p>Move it into your PersistenceHunter folder, inside your user folder, and replace the old one if it asks. Later scans will use it.</p><p>If the command or the file of a trusted entry changes, the entry comes back.</p></div>
+  <form method="dialog"><button class="push">Close</button></form>
+</dialog>
 <dialog id="coverage" aria-labelledby="coverageTitle">
   <div class="titlebar"><h2 id="coverageTitle">What was checked</h2></div>
   <div class="scroll well"><table><thead><tr><th>Area</th><th>Entries</th><th>Result</th></tr></thead><tbody></tbody></table></div>

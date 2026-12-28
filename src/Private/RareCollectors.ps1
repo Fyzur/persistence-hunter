@@ -85,6 +85,10 @@ function Get-PHCrashHandler {
             if ($value -match '\w') { New-PHEntry -Category CrashHandler -Name "$(Get-PHLeaf $place[0]) $($place[1]) ($view-bit)" -Location "HKLM\$($place[0])" -Command $value -User 'All users' -Unusual $place[2] -Weight 10 }
         }
     }
+    $path = 'SOFTWARE\Microsoft\Windows\Windows Error Reporting\RuntimeExceptionHelperModules'
+    foreach ($item in @(Get-PHRegistryValue -Hive HKLM -Path $path)) {
+        if ($null -ne $item -and $item.Name -match '\.dll$') { New-PHEntry -Category CrashHandler -Name "Error reporting $(Get-PHLeaf $item.Name)" -Location "HKLM\$path" -Command $item.Name -User 'All users' -Dll }
+    }
 }
 
 function Get-PHDotNetHook {
@@ -121,6 +125,13 @@ function Get-PHDllHook {
             $unusual = ''
             if ($place[2] -gt 0) { $unusual = $absent }
             New-PHEntry -Category DllHook -Name $place[1] -Location "HKLM\$($place[0])" -Command ([string]$file) -User 'SYSTEM' -Unusual $unusual -Weight $place[2] -Dll
+        }
+    }
+    # Here the DLL is the name of the value, not its content.
+    foreach ($list in 'KnownManagedDebuggingDlls', 'MiniDumpAuxiliaryDlls') {
+        $path = "SOFTWARE\Microsoft\Windows NT\CurrentVersion\$list"
+        foreach ($item in @(Get-PHRegistryValue -Hive HKLM -Path $path)) {
+            if ($null -ne $item -and $item.Name -match '\.dll$') { New-PHEntry -Category DllHook -Name "$list $(Get-PHLeaf $item.Name)" -Location "HKLM\$path" -Command $item.Name -User 'SYSTEM' -Dll }
         }
     }
     $language = 'SYSTEM\CurrentControlSet\Control\ContentIndex\Language'
@@ -288,6 +299,12 @@ function Get-PHWindowsTool {
         $command = [string](Get-PHRegistryData -Hive HKLM -Path "$telemetry\$id" -Name 'Command')
         if ($command) { New-PHEntry -Category WindowsTool -Name "Telemetry: $id" -Location "HKLM\$telemetry\$id" -Command $command -User 'SYSTEM' }
     }
+    $cleanup = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches'
+    foreach ($name in @(Get-PHRegistrySubKey -Hive HKLM -Path $cleanup)) {
+        if (-not $name) { continue }
+        $file = Get-PHClassFile ([string](Get-PHRegistryData -Hive HKLM -Path "$cleanup\$name" -Name ''))
+        if ($file) { New-PHEntry -Category WindowsTool -Name "Disk cleanup: $name" -Location "HKLM\$cleanup\$name" -Command $file -User 'All users' -Dll }
+    }
     $tools = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\MyComputer'
     foreach ($id in 'BackupPath', 'CleanupPath', 'DefragPath') {
         $command = [string](Get-PHRegistryData -Hive HKLM -Path "$tools\$id" -Name '')
@@ -339,5 +356,124 @@ function Get-PHModifyButton {
                 New-PHEntry -Category ModifyButton -Name $name -Location "$($scope.Hive)\$($scope.Prefix)$path\$id" -Command $command -User $scope.User -ProfilePath $scope.Folder
             }
         }
+    }
+}
+
+function Get-PHShellAddOn {
+    # Add-ons for the right-click menu, and the parts of Windows that decide whether a signature is good.
+    $places = '*', 'AllFileSystemObjects', 'Directory', 'Directory\Background', 'Folder', 'Drive'
+    $seen = @{}
+    foreach ($scope in @(Get-PHScope)) {
+        $classes = 'SOFTWARE\Classes'
+        if ($scope.Hive -eq 'HKU') { $classes = "$($scope.Prefix.TrimEnd('\'))_Classes" }
+        foreach ($place in $places) {
+            $path = "$classes\$place\shellex\ContextMenuHandlers"
+            foreach ($name in @(Get-PHRegistrySubKey -Hive $scope.Hive -Path $path)) {
+                if (-not $name) { continue }
+                $id = [string](Get-PHRegistryData -Hive $scope.Hive -Path "$path\$name" -Name '')
+                if ($id -notmatch '^\{') { $id = $name }
+                if ($id -notmatch '^\{' -or $seen.ContainsKey("$($scope.User)|$id")) { continue }
+                $seen["$($scope.User)|$id"] = $true
+                $file = ''
+                if ($scope.Hive -eq 'HKU') { $file = [string](Get-PHRegistryData -Hive HKU -Path "$classes\CLSID\$id\InprocServer32" -Name '') }
+                if (-not $file) { $file = Get-PHClassFile $id }
+                if ($file) { New-PHEntry -Category ShellAddOn -Name $name -Location "$($scope.Hive)\$path\$name" -Command $file -User $scope.User -ProfilePath $scope.Folder -Dll }
+            }
+        }
+    }
+    $trust = 'SOFTWARE\Microsoft\Cryptography\Providers\Trust'
+    $normal = 'wintrust.dll', 'softpub.dll', 'mssign32.dll', 'urlmon.dll', 'cryptdlg.dll', 'cryptui.dll', 'wdscore.dll', 'mscat32.dll', 'initpki.dll'
+    foreach ($step in 'FinalPolicy', 'Message', 'Signature', 'Certificate', 'CertCheck', 'Initialization') {
+        foreach ($id in @(Get-PHRegistrySubKey -Hive HKLM -Path "$trust\$step")) {
+            if (-not $id) { continue }
+            $file = [string](Get-PHRegistryData -Hive HKLM -Path "$trust\$step\$id" -Name '$DLL')
+            if (-not $file -or $seen.ContainsKey("trust|$file")) { continue }
+            $seen["trust|$file"] = $true
+            $unusual = ''; $weight = 0
+            if ((Get-PHLeaf $file) -notin $normal) { $unusual = 'This DLL helps Windows decide which signatures are good, and it is not one of the usual ones.'; $weight = 35 }
+            New-PHEntry -Category TrustProvider -Name "$step $(Get-PHLeaf $file)" -Location "HKLM\$trust\$step\$id" -Command $file -User 'All users' -Unusual $unusual -Weight $weight -Dll
+        }
+    }
+}
+
+function Get-PHPlantedDll {
+    # Windows looks for these files but does not normally have them, so a file dropped there gets loaded.
+    # Some do exist on servers. Those are signed by Microsoft and are skipped.
+    $names = 'wlbsctrl.dll', 'TSMSISrv.dll', 'TSVIPSrv.dll', 'WptsExtensions.dll', 'edgegdi.dll', 'msfte.dll', 'ualapi.dll', 'oci.dll', 'wow64log.dll', 'phoneinfo.dll', 'cdpsgshims.dll', 'diagtrack_win.dll', 'WindowsCoreDeviceInfo.dll'
+    $system32 = "$(Get-PHWindowsDirectory)\System32"
+    foreach ($name in $names) {
+        if ((Get-PHFileState "$system32\$name") -ne 'Present') { continue }
+        $fact = Get-PHCachedFact "$system32\$name"
+        if ($fact.Signature -eq 'Valid' -and $fact.Signer -match '(?:^|,\s*)O=Microsoft Corporation(?:,|$)') { continue }
+        New-PHEntry -Category PlantedDll -Name $name -Location $system32 -Command "$system32\$name" -User 'SYSTEM' -Unusual 'Windows looks for this file but does not come with it. Putting one here is a known way to get code loaded.' -Weight 45 -Dll
+    }
+    foreach ($name in 'ErrorHandler.cmd', 'SetupComplete.cmd') {
+        $path = "$(Get-PHWindowsDirectory)\Setup\Scripts\$name"
+        if ((Get-PHFileState $path) -ne 'Present') { continue }
+        New-PHEntry -Category PlantedDll -Name $name -Location "$(Get-PHWindowsDirectory)\Setup\Scripts" -Command "`"$path`"" -User 'SYSTEM' -Unusual 'Windows Setup runs this script. PC makers and companies use it to prepare new PCs.' -Weight 10
+    }
+}
+
+function Get-PHShortcutHijack {
+    # Only shortcuts that do more than open a program are listed.
+    $folders = @([pscustomobject]@{ Path = 'C:\Users\Public\Desktop'; User = 'All users'; Profile = '' }, [pscustomobject]@{ Path = 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs'; User = 'All users'; Profile = '' })
+    $public = [string]$env:PUBLIC
+    if ($public) { $folders[0].Path = "$public\Desktop" }
+    $shared = [string]$env:ProgramData
+    if ($shared) { $folders[1].Path = "$shared\Microsoft\Windows\Start Menu\Programs" }
+    foreach ($user in @(Get-PHUserHive)) {
+        if (-not $user.Folder -or $user.Sid -eq 'S-1-5-18') { continue }
+        $desktop = Expand-PHPath -Text ([string](Get-PHRegistryData -Hive HKU -Path "$($user.Sid)\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name 'Desktop')) -ProfilePath $user.Folder
+        if (-not $desktop) { $desktop = "$($user.Folder)\Desktop" }
+        $roaming = "$($user.Folder)\AppData\Roaming\Microsoft"
+        foreach ($path in $desktop, "$roaming\Internet Explorer\Quick Launch\User Pinned\TaskBar", "$roaming\Windows\Start Menu\Programs") { $folders += [pscustomobject]@{ Path = $path; User = $user.Name; Profile = $user.Folder } }
+    }
+    foreach ($folder in $folders) {
+        foreach ($file in @(Get-PHFolderFile $folder.Path)) {
+            if ($file -notlike '*.lnk') { continue }
+            $link = Get-PHShortcut $file
+            $program = Get-PHLeaf $link.Target
+            $unusual = ''; $weight = 0
+            if ($program -match '^(?i:chrome|msedge|brave|firefox|opera)\.exe$') {
+                if ($link.Arguments -match '--load-extension|--remote-debugging-port') { $unusual = 'This browser shortcut adds an extension or opens the browser to outside control.'; $weight = 50 }
+                elseif ($link.Arguments -match '^\s*"?https?://') { $unusual = 'This browser shortcut always opens a set web page.'; $weight = 10 }
+            }
+            elseif ($program -match $script:ProxyPrograms -and $link.Arguments) { $unusual = "This shortcut looks like $((Get-PHLeaf $file) -replace '\.lnk$', '') but runs a command."; $weight = 10 }
+            if (-not $unusual) { continue }
+            New-PHEntry -Category Shortcut -Name (Get-PHLeaf $file) -Location $folder.Path -Command "`"$($link.Target)`" $($link.Arguments)".Trim() -User $folder.User -ProfilePath $folder.Profile -Unusual $unusual -Weight $weight
+        }
+    }
+}
+
+function Get-PHWayBackIn {
+    # Not programs, but ways for someone to return: SSH keys, and accounts kept off the sign-in screen.
+    $files = @([pscustomobject]@{ Path = 'C:\ProgramData\ssh\administrators_authorized_keys'; User = 'Administrators' })
+    if ($env:ProgramData) { $files[0].Path = "$($env:ProgramData)\ssh\administrators_authorized_keys" }
+    foreach ($user in @(Get-PHUserHive)) { if ($user.Folder) { $files += [pscustomobject]@{ Path = "$($user.Folder)\.ssh\authorized_keys"; User = $user.Name } } }
+    foreach ($file in $files) {
+        if ((Get-PHFileState $file.Path) -ne 'Present') { continue }
+        $count = @((Get-PHScriptText $file.Path) -split "`r?`n" | Where-Object { $_ -match '^\s*[^#\s]' }).Count
+        if ($count -eq 0) { continue }
+        New-PHEntry -Category RemoteKey -Name "$(Get-PHLeaf $file.Path) ($($file.User))" -Location ($file.Path -replace '\\[^\\]+$', '') -Command $file.Path -User $file.User -Note "Keys in the file: $count" -Unusual 'Anyone holding a matching key can sign in to this PC over SSH without a password.' -Weight 30 -Dll
+    }
+    $path = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
+    foreach ($item in @(Get-PHRegistryValue -Hive HKLM -Path $path)) {
+        if ($null -eq $item -or [string]$item.Value -ne '0') { continue }
+        New-PHEntry -Category HiddenAccount -Name $item.Name -Location "HKLM\$path" -Command '' -User $item.Name -Unusual 'This account is kept off the Windows sign-in screen. Some software does this for its own account.' -Weight 30
+    }
+}
+
+function Get-PHKnownBadDriver {
+    # Drivers that start only when asked are not listed on their own, but a known bad one still matters.
+    $root = 'SYSTEM\CurrentControlSet\Services'
+    foreach ($name in @(Get-PHRegistrySubKey -Hive HKLM -Path $root)) {
+        if (-not $name -or [string](Get-PHRegistryData -Hive HKLM -Path "$root\$name" -Name 'Start') -ne '3') { continue }
+        $type = [string](Get-PHRegistryData -Hive HKLM -Path "$root\$name" -Name 'Type')
+        if ($type -notin @('1', '2')) { continue }
+        $image = [string](Get-PHRegistryData -Hive HKLM -Path "$root\$name" -Name 'ImagePath')
+        if (-not $image) { $image = "\SystemRoot\System32\drivers\$name.sys" }
+        $resolved = Resolve-PHCommand -Command $image
+        if ($resolved.State -ne 'Present' -or -not (Get-PHDriverVerdict (Get-PHFileHashText $resolved.Target))) { continue }
+        New-PHEntry -Category Driver -Name $name -Location "HKLM\$root\$name" -Command $image -User 'Kernel' -Note 'Starts when a program asks for it.'
     }
 }

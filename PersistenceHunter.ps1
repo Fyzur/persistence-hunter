@@ -15,6 +15,7 @@ param(
     [string]$OutputFolder,
     [ValidateSet('Html', 'Json', 'Csv', 'Ndjson')][string[]]$Format = @('Html', 'Json'),
     [string]$Baseline,
+    [string]$TrustedList,
     [switch]$Demo,
     [switch]$NoOpen,
     [switch]$PassThru

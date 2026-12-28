@@ -20,7 +20,21 @@ Want to look around first? `.\PersistenceHunter.ps1 -Demo` makes a report from m
   - **Turn it off** gives safe steps for that kind of entry. The tool never changes anything itself.
 - **Status bar:** click the areas link to see whether any place could not be read.
 
-**Mark as reviewed** crosses an entry off your list. **Copy summary** copies the details for a ticket or a message. **Copy Sigma rule** makes a detection rule from the entry, so a security team can look for it on other PCs. Test the rule before relying on it.
+**Copy summary** copies the details for a ticket or a message. **Copy Sigma rule** makes a detection rule from the entry, so a security team can look for it on other PCs. Test the rule before relying on it.
+
+**Print summary** makes a short page with the counts and the entries that need attention.
+
+## Entries you trust
+
+1. Select an entry you have checked and click **Trust this entry**. Do this only when you know what it is.
+2. When you are done, click **Save trusted list**. Your browser saves `trusted.json`, usually in Downloads.
+3. Move it to the `PersistenceHunter` folder in your user folder. Later scans use it by themselves.
+
+If the command or the file of a trusted entry changes, it comes back. That includes normal updates, so a few will return now and then. Tick **Show trusted** to see everything on the list. If something is there that you did not add, treat it as a warning sign.
+
+You can also keep the list somewhere else: `.\PersistenceHunter.ps1 -TrustedList D:\lists\trusted.json`
+
+## Hiding Microsoft entries
 
 Tick **Hide Microsoft-signed** to see only what other companies added. Remember that attackers can start their own code through Microsoft programs, so untick it before you finish.
 
@@ -89,7 +103,7 @@ New and changed entries are marked, and you can filter to just those. The status
 | Antivirus flags it | Check which file and rule it names. Compare the file with this repository, then decide. Please [report it](https://github.com/Fyzur/persistence-hunter/issues/new/choose) with the detection name |
 | "Running scripts is disabled" | Use the `.cmd` file, or the command shown above |
 | Some areas were not fully read | Run it as administrator. A few keys stay locked even then, and the report names them |
-| A program I trust is flagged | Mark it as reviewed. If the rule looks wrong, [report it](https://github.com/Fyzur/persistence-hunter/issues/new/choose) |
+| A program I trust is flagged | Click **Trust this entry**, then **Save trusted list**. If the rule looks wrong, [report it](https://github.com/Fyzur/persistence-hunter/issues/new/choose) |
 
 ## Privacy
 

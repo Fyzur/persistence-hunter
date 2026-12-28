@@ -412,4 +412,9 @@ $script:Collectors = @(
     @{ Title = 'Remote Desktop programs'; Function = 'Get-PHRemoteDesktopProgram' }
     @{ Title = 'Compatibility fixes'; Function = 'Get-PHAppShim' }
     @{ Title = 'Installed programs: Modify buttons'; Function = 'Get-PHModifyButton' }
+    @{ Title = 'Right-click add-ons and trust checks'; Function = 'Get-PHShellAddOn' }
+    @{ Title = 'Planted files'; Function = 'Get-PHPlantedDll' }
+    @{ Title = 'Tampered shortcuts'; Function = 'Get-PHShortcutHijack' }
+    @{ Title = 'SSH keys and hidden accounts'; Function = 'Get-PHWayBackIn' }
+    @{ Title = 'Known bad drivers'; Function = 'Get-PHKnownBadDriver' }
 )

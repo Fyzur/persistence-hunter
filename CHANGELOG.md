@@ -6,8 +6,11 @@
 - The logo is in the report's title bar and the README
 - A cleaner report: level counts at the top that also work as filters, the score beside every entry, and what to check next to the reasons
 - A clearer README, with a dark picture for dark mode
-- 15 more kinds of autostart entry, 39 in total: sign-in and password DLLs, Office add-ins and startup files, browser extensions added from outside, file type hijacks, Group Policy scripts, .NET hooks, AMSI providers, crash debuggers, compatibility fixes, print processors, Remote Desktop programs, system DLL hooks, Windows maintenance commands, services started by an event, and the Modify button of installed programs
+- 21 more kinds of entry, 45 in total: tampered shortcuts, planted system files, SSH access keys, hidden accounts, right-click menu add-ons, signature trust checks, sign-in and password DLLs, Office add-ins and startup files, browser extensions added from outside, file type hijacks, Group Policy scripts, .NET hooks, AMSI providers, crash debuggers, compatibility fixes, print processors, Remote Desktop programs, system DLL hooks, Windows maintenance commands, services started by an event, and the Modify button of installed programs
 - Also reads the old Load and Run values, policy shells, mpnotify and the boot verification program
+- Checks drivers against more than 2,200 known bad ones from LOLDrivers, without going online
+- A **trusted list**. Entries you have checked stay out of the way, and come back if the command or file changes
+- **Print summary**, a short page for a ticket or a file
 - A **Turn it off** tab with safe steps for every kind of entry
 - Warns when the same file starts from more than one place
 - **Copy Sigma rule** for flagged entries, and 11 ready-made Sigma rules in the sigma folder

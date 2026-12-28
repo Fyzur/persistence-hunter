@@ -156,6 +156,24 @@ function Get-PHFileFact {
     return [pscustomobject]$fact
 }
 
+function Get-PHFileHashText {
+    param([string]$Path)
+    try { return [string](Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash } catch { return '' }
+}
+
+function Get-PHDriverVerdict {
+    # Looks a hash up in the driver list that ships with the tool. Returns for example 'vulnerable name.sys', or ''.
+    param([string]$Sha256)
+    if (-not $Sha256) { return '' }
+    if ($null -eq $script:DriverList) {
+        $script:DriverList = @{}
+        foreach ($line in [IO.File]::ReadAllLines((Join-Path $script:ModuleRoot 'data/drivers.txt'))) {
+            if ($line.Length -gt 66 -and -not $line.StartsWith('#')) { $script:DriverList[$line.Substring(0, 64)] = $line.Substring(65) }
+        }
+    }
+    return [string]$script:DriverList[$Sha256.ToLowerInvariant()]
+}
+
 function Get-PHScriptText {
     # First 256 KB of a script, used only for pattern checks. The text itself is never put in the report.
     param([string]$Path)

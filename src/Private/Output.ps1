@@ -75,7 +75,7 @@ function ConvertTo-PHCsv {
     param([object[]]$Findings)
     $rows = foreach ($finding in $Findings) {
         $row = [ordered]@{}
-        foreach ($name in 'Level', 'Score', 'Change', 'Category', 'Technique', 'Name', 'User', 'Command', 'Decoded', 'Target', 'FileState', 'Signature', 'Publisher', 'Sha256', 'Created', 'Location', 'Note') { $row[$name] = ConvertTo-PHSafeCell ([string]$finding.$name) }
+        foreach ($name in 'Level', 'Score', 'Change', 'Category', 'Technique', 'Name', 'User', 'Command', 'Decoded', 'Target', 'FileState', 'Trusted', 'Signature', 'Publisher', 'Sha256', 'Created', 'Location', 'Note') { $row[$name] = ConvertTo-PHSafeCell ([string]$finding.$name) }
         $row['Reasons'] = ConvertTo-PHSafeCell ((@($finding.Reasons) | ForEach-Object { $_.Text }) -join ' | ')
         [pscustomobject]$row
     }
