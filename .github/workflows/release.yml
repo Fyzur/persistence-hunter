@@ -1,0 +1,58 @@
+name: Release
+# To release: update ModuleVersion, $script:ToolVersion and CHANGELOG.md, merge to main,
+# then run this workflow from the Actions tab. On dev it only builds the ZIP, as a rehearsal.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark as a pre-release (still early or being tested)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/test.yml
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build the ZIP, checksum and notes
+        id: build
+        run: bash .github/build-release.sh
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: release
+          path: out/
+          if-no-files-found: error
+  publish:
+    needs: [test, package]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.package.outputs.version }}
+      PRERELEASE: ${{ inputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: release
+          path: out
+      - name: Publish
+        run: |
+          # Fails if this version was already released, so nothing is ever replaced.
+          gh release create "v$VERSION" "out/PersistenceHunter-$VERSION.zip" out/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Persistence Hunter $VERSION" \
+            --notes-file out/notes.md --prerelease="$PRERELEASE"

@@ -4,3 +4,4 @@
 *.ndjson
 *.csv
 /*.html
+/out/

@@ -27,7 +27,7 @@ Everything here must keep the ground rules: read-only, no network code, nothing 
 ## Before 1.0
 
 - [ ] Sign the scripts, so Windows can show who published them
-- [ ] Publish releases with checksums, so people can confirm their download
+- [x] Publish releases with checksums, so people can confirm their download
 - [ ] Test on Windows 10, Windows 11 and Windows Server
 
 ## Not planned
