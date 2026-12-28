@@ -1,0 +1,34 @@
+name: Wrong result
+description: A safe program was flagged, or something suspicious was missed
+title: 'Wrong result: '
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: '**This page is public.** Do not attach your report file. Remove your name, PC name and personal paths first.'
+- type: dropdown
+  id: kind
+  attributes:
+    label: What went wrong?
+    options:
+    - A safe program was flagged
+    - Something suspicious was missed
+    - My antivirus flagged Persistence Hunter
+  validations:
+    required: true
+- type: textarea
+  id: entry
+  attributes:
+    label: Which entry?
+    description: Its type, name and command, with personal details removed. For antivirus, the product and detection name.
+  validations:
+    required: true
+- type: textarea
+  id: expected
+  attributes:
+    label: What level did it get, and what did you expect?
+- type: input
+  id: windows
+  attributes:
+    label: Windows version

@@ -1,0 +1,39 @@
+name: Something is broken
+description: An error, a crash, or a report that looks wrong
+title: 'Problem: '
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: '**This page is public.** Do not attach your report file. Remove your name, PC name and personal paths first.'
+- type: textarea
+  id: what
+  attributes:
+    label: What happened?
+    description: Include any error text you saw.
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: What did you do just before?
+  validations:
+    required: true
+- type: input
+  id: windows
+  attributes:
+    label: Windows version
+    placeholder: Windows 11 24H2
+  validations:
+    required: true
+- type: dropdown
+  id: admin
+  attributes:
+    label: Did you run it as administrator?
+    options:
+    - 'Yes'
+    - 'No'
+    - Not sure
+  validations:
+    required: true
