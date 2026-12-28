@@ -15,18 +15,23 @@
     <span id="titletext">Persistence Hunter</span>
   </header>
   <div class="summary">
-    <h1 id="verdict">Loading report</h1>
-    <p id="meta"></p>
-    <div id="notices"></div>
-  </div>
-  <div class="toolbar">
+    <div class="says">
+      <h1 id="verdict">Loading report</h1>
+      <p id="meta"></p>
+    </div>
     <fieldset id="levels"><legend class="sr">Show levels</legend></fieldset>
+  </div>
+  <div id="notices"></div>
+  <div class="toolbar">
     <label class="find"><span>Find</span><input id="search" type="search" autocomplete="off" aria-label="Find by name, path, publisher or hash"></label>
     <label class="pick phone"><span>Place</span><select id="place"></select></label>
     <label class="pick" id="changeWrap" hidden><span>Change</span><select id="change"></select></label>
   </div>
   <main id="main">
-    <nav id="tree" class="tree well" aria-label="Places things start from"></nav>
+    <nav class="places well" aria-label="Places things start from">
+      <h2 class="band">Where it starts from</h2>
+      <div id="tree" class="tree"></div>
+    </nav>
     <section class="list well" aria-label="Autostart entries">
       <table>
         <thead><tr id="heads"></tr></thead>

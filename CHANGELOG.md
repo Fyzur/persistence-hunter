@@ -4,6 +4,8 @@
 
 - A logo: a pointer, the hunting dog that shows where something is and never touches it
 - The logo is in the report's title bar and the README
+- A cleaner report: level counts at the top that also work as filters, the score beside every entry, and what to check next to the reasons
+- A clearer README, with a dark picture for dark mode
 
 ## 0.1.1 (2026-12-28)
 

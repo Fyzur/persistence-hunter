@@ -109,7 +109,7 @@
 
   function drawLevels() {
     var c = tally(all.filter(function (f) { return matches(f, true); }));
-    levels.forEach(function (name) { byId('level' + name).textContent = name + ' (' + c[name] + ')'; });
+    levels.forEach(function (name) { byId('level' + name).textContent = c[name]; });
   }
 
   function drawHeads() {
@@ -144,7 +144,7 @@
       if (f.Id === state.selected) { b.setAttribute('aria-current', 'true'); }
       if (f.Change === 'New' || f.Change === 'Changed') { add(b, el('em', '', ' (' + f.Change.toLowerCase() + ')')); }
       var runs = el('td', '', f.Target || f.Command || 'No command'); runs.title = f.Target || f.Command;
-      add(tr, add(el('td'), add(el('span'), icon(f.Level), el('em', '', f.Level))), add(el('td'), b), el('td', '', f.Category), runs, el('td', '', f.Signature === 'Valid' ? f.Publisher : (f.Signature === 'NotSigned' ? 'Not signed' : '')));
+      add(tr, add(el('td'), add(el('span'), icon(f.Level), el('em', '', f.Level), el('span', 'pts', f.Score))), add(el('td'), b), el('td', '', f.Category), runs, el('td', '', f.Signature === 'Valid' ? f.Publisher : (f.Signature === 'NotSigned' ? 'Not signed' : '')));
       add(box, tr);
     });
   }
@@ -193,15 +193,15 @@
 
   var sheets = {
     why: function (f, box) {
-      var reasons = list(f.Reasons);
+      var reasons = list(f.Reasons), split = el('div', 'split');
       if (reasons.length) {
         var ul = el('ul', 'why');
-        reasons.forEach(function (r) { add(ul, add(el('li'), meter(r.Points, ''), el('b', '', r.Points), el('span', '', r.Text))); });
+        reasons.forEach(function (r) { add(ul, add(el('li'), meter(r.Points, ''), el('b', '', '+' + r.Points), el('span', '', r.Text))); });
         var sum = reasons.reduce(function (n, r) { return n + r.Points; }, 0);
         add(ul, add(el('li', 'total'), meter(f.Score, f.Level), el('b', '', f.Score), el('span', '', 'Total' + (sum > 100 ? ', capped at 100' : '') + '. Rated ' + f.Level + '.')));
-        add(box, ul);
-      } else { add(box, el('p', 'advice', 'No warning signs found.')); }
-      add(box, add(el('p', 'advice'), el('b', '', 'What to check'), el('span', '', f.Check)));
+        add(split, ul);
+      } else { add(split, el('p', '', 'No warning signs found.')); }
+      add(box, add(split, add(el('p', 'advice'), el('b', '', 'What to check'), el('span', '', f.Check))));
     },
     command: function (f, box) {
       add(box, el('h3', '', 'Command'), el('pre', '', f.Command || 'No command recorded'));
@@ -237,7 +237,7 @@
     if (!f) { add(box, el('p', '', 'Choose an entry to see its properties.')); return; }
     var back = el('button', 'push back', 'Back to list'); back.type = 'button';
     back.addEventListener('click', function () { byId('main').classList.remove('open'); focusRow(f.Id); });
-    add(box, back, add(el('div', 'name'), icon(f.Level), add(el('div'), el('h2', '', f.Name || '(no name)'), el('span', '', f.Category + (f.User ? ', ' + f.User : '')))));
+    add(box, back, add(el('div', 'name'), icon(f.Level), add(el('div'), el('h2', '', f.Name || '(no name)'), el('span', '', f.Category + (f.User ? ', ' + f.User : ''))), add(el('p', 'score'), el('b', '', f.Score), el('span', '', 'of 100'))));
 
     var strip = el('div', 'tabs'), sheet = el('div', 'sheet');
     strip.setAttribute('role', 'tablist'); sheet.setAttribute('role', 'tabpanel'); sheet.id = 'sheet'; sheet.tabIndex = 0;
@@ -301,9 +301,9 @@
   var c = tally(all), place = byId('place');
   if (!c.High && !c.Review) { state.level.Low = true; state.level.OK = !c.Low; }
   levels.forEach(function (name) {
-    var label = el('label'), box = el('input'), text = el('span'); box.type = 'checkbox'; box.checked = state.level[name]; text.id = 'level' + name;
+    var label = el('label'), box = el('input'), count = el('b'); box.type = 'checkbox'; box.checked = state.level[name]; count.id = 'level' + name;
     box.addEventListener('change', function () { state.level[name] = box.checked; draw(); });
-    add(byId('levels'), add(label, box, icon(name), text));
+    add(byId('levels'), add(label, box, icon(name), el('span', '', name), count));
   });
   option(place, '/', 'Everywhere');
   stages.forEach(function (s) {

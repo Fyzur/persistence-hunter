@@ -11,8 +11,8 @@ Want to look around first? `.\PersistenceHunter.ps1 -Demo` makes a report from m
 ## Reading the report
 
 - **Left:** places things start from, grouped by when they run. Click one to filter.
-- **Top:** tick the levels you want to see, or type in **Find** to search names, paths, publishers and hashes.
-- **Middle:** the entries. Click a column heading to sort. The arrow keys move through the list.
+- **Top:** how many entries are at each level. Click a level to show or hide it, or type in **Find** to search names, paths, publishers and hashes.
+- **Middle:** the entries, with each score beside its level. Click a column heading to sort. The arrow keys move through the list.
 - **Bottom:** the selected entry.
   - **Why** lists each warning sign and its points, and what to check next.
   - **Command** shows exactly what runs, with hidden PowerShell decoded.

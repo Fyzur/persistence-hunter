@@ -1,3 +1,5 @@
+<div align="center">
+
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
@@ -12,7 +14,14 @@ Created by [Fyzur Rahman](https://github.com/Fyzur)
 [![Test](https://github.com/Fyzur/persistence-hunter/actions/workflows/test.yml/badge.svg)](https://github.com/Fyzur/persistence-hunter/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4b2a4f.svg)](LICENSE)
 
-![The report, laid out like a classic Windows utility: places on the left, entries on the right, and the reasons for the selected one below](docs/report.png)
+[Download](#download) | [Use it](#use-it) | [What it checks](#what-it-checks) | [Is it safe?](#is-it-safe-to-run) | [User guide](docs/USER_GUIDE.md) | [How it works](docs/HOW_IT_WORKS.md)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/report-dark.png">
+  <img src="docs/report.png" alt="The report: level counts at the top, places on the left, entries on the right, and the reasons for the selected one below">
+</picture>
 
 *Demo data. Nothing in this picture is from a real PC.*
 
@@ -22,22 +31,20 @@ When malware gets onto a computer, it usually wants to survive a restart. To do 
 
 Persistence Hunter reads those places, checks the file behind every entry, and gives each one a score with a plain-language reason for every point. Each entry is mapped to [MITRE ATT&CK](https://attack.mitre.org/tactics/TA0003/), the shared catalog of attacker techniques.
 
-It is for:
+It is for people who want to know what runs on their own PC, analysts taking a first look at a suspicious machine, and students learning how Windows persistence works.
 
-- people who want to know what is running on their own PC
-- help desk and security analysts doing a first look at a suspicious machine
-- students learning how Windows persistence works
+## Why use it
 
-## Highlights
-
-- **24 kinds of autostart entry**, including Run keys, services, drivers, scheduled tasks, WMI, COM overrides and lock screen hijacks
-- **Finds scheduled tasks hidden from Task Scheduler**, a trick used by the Tarrask malware
-- **Explains itself.** No mystery verdicts: every point has a reason you can read
-- **Decodes hidden PowerShell commands** so you can see what they say, without running them
-- **Compares scans** to show what is new, changed or gone since a clean one
-- **Read-only, with no network code**, and tests that fail if that ever changes
-- **Nothing to install.** Uses the PowerShell that comes with Windows
-- **HTML, JSON, CSV and NDJSON** output, so results can go into a SIEM such as Wazuh
+| | |
+| --- | --- |
+| **Explains itself** | No mystery verdicts. Every point has a reason you can read. |
+| **Looks widely** | 24 kinds of autostart entry, including Run keys, services, drivers, scheduled tasks, WMI, COM overrides and lock screen hijacks. |
+| **Finds hidden tasks** | Spots scheduled tasks hidden from Task Scheduler, a trick used by the Tarrask malware. |
+| **Decodes PowerShell** | Shows what hidden commands say, without running them. |
+| **Compares scans** | Shows what is new, changed or gone since a clean scan. |
+| **Changes nothing** | Read-only, with no network code, and tests that fail if that ever changes. |
+| **Nothing to install** | Uses the PowerShell that comes with Windows. |
+| **Works with other tools** | HTML, JSON, CSV and NDJSON output, ready for a SIEM such as Wazuh. |
 
 ## Download
 
